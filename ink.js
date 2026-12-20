@@ -59,7 +59,7 @@ function illuminate(hero, reduced) {
     schedule()
   }
   addEventListener('scroll',scroll,{passive:true})
-  new ResizeObserver(measure).observe(document.body)
+  new ResizeObserver(() => requestAnimationFrame(measure)).observe(document.body)
   reduced.addEventListener('change',measure)
   if (!gl) return
   const program=gl.createProgram()
