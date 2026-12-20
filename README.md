@@ -18,3 +18,14 @@ python3 -m http.server 8453 --bind 127.0.0.1 --directory "$preview"
 ```
 
 Open http://127.0.0.1:8453/whispering-bard/ and check #contact.
+
+## Homepage order
+
+Products marked `live` appear before upcoming products. UI Look takes priority
+when statuses match. Products share the default Products tab. Each has a dedicated detail page.
+Add a game with one JSON file under `_games/` and a local cover image.
+Use only public game URLs. Games are shown in their own tab at `#games`.
+
+For sky galleries use the zero-based order in `gallery.names`. The first
+material is the default. Store each capture as a two-digit WebP in
+`gallery.folder`. The home preview uses the indices in `gallery.picks`.

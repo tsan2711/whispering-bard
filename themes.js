@@ -122,6 +122,7 @@ for (const demo of document.querySelectorAll('.demo')) {
   pictures.forEach((image, index) => image.addEventListener('click', () => {
     if (performance.now() < ignoreUntil) return
     if (current !== index || stage.classList.contains('comparing')) choices[index].click()
+    else document.querySelector('.product .copy a')?.click()
   }))
   let drag, ignoreUntil = 0
   stage.addEventListener('pointerdown', event => {
@@ -150,4 +151,97 @@ for (const demo of document.querySelectorAll('.demo')) {
   trailer?.addEventListener('pause', sync)
   play(autoplay)
   controls.hidden = false
+}
+
+// Load the selected Unity capture on demand, keeping the previous one while it loads.
+for (const gallery of document.querySelectorAll('.gallery')) {
+  const image = gallery.querySelector('img')
+  const caption = gallery.querySelector('.caption')
+  const buttons = [...gallery.querySelectorAll('button')]
+  let revision = 0
+  async function select(button) {
+    const id = ++revision
+    const frame = new Image()
+    frame.src = button.dataset.src
+    try { await frame.decode() }
+    catch {
+      if (id === revision) caption.textContent = 'Could not load this sky. Try again.'
+      return
+    }
+    if (id !== revision) return
+    image.src = frame.src
+    image.alt = gallery.dataset.scene + ' in ' + button.textContent
+    caption.textContent = gallery.dataset.scene + ' · ' + button.textContent
+    for (const key of buttons) key.setAttribute('aria-pressed', String(key === button))
+  }
+  buttons.forEach((button, i) => {
+    button.addEventListener('click', () => select(button))
+    button.addEventListener('keydown', event => {
+      if (!['ArrowLeft','ArrowRight'].includes(event.key)) return
+      event.preventDefault()
+      const next = buttons[(i + (event.key === 'ArrowLeft' ? -1 : 1) + buttons.length) % buttons.length]
+      next.focus()
+      select(next)
+    })
+  })
+  gallery.querySelector('.presets').hidden = false
+}
+
+const solo = document.querySelector('.solo')
+if (solo) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  function toggle(paused) {
+    solo.hidden = reduced.matches
+    solo.dataset.paused = String(paused)
+    solo.textContent = paused ? '▶' : 'Ⅱ'
+    solo.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation')
+  }
+  solo.onclick = () => toggle(solo.dataset.paused !== 'true')
+  reduced.addEventListener('change', () => toggle(reduced.matches))
+  toggle(reduced.matches)
+}
+
+// Keep real fragment links for no-script browsing and links from product pages.
+const productsPanel = document.querySelector('#assets')
+const gamesPanel = document.querySelector('#games')
+if (productsPanel && gamesPanel) {
+  const tabs = [...document.querySelectorAll('.tabs a')]
+  const panels = [productsPanel, gamesPanel]
+  document.querySelector('.tabs').setAttribute('role','tablist')
+  function display(index) {
+    panels.forEach((panel,i)=>{
+      panel.hidden = i !== index
+      tabs[i].setAttribute('aria-selected',String(i===index))
+      tabs[i].tabIndex = i===index ? 0 : -1
+    })
+    document.body.classList.toggle('game-view',index===1)
+  }
+  function restore() {
+    if (location.hash==='#contact') return
+    display(location.hash==='#games'?1:0)
+    if(['#games','#assets'].includes(location.hash))scrollTo(0,0)
+  }
+  tabs.forEach((tab,index)=>{
+    tab.setAttribute('role','tab')
+    tab.setAttribute('aria-controls',panels[index].id)
+    panels[index].setAttribute('role','tabpanel')
+    panels[index].setAttribute('aria-labelledby',tab.id)
+    tab.addEventListener('click',event=>{
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+      event.preventDefault()
+      if (location.hash!==tab.hash) history.pushState(null,'',tab.hash)
+      display(index)
+      scrollTo(0,0)
+    })
+    tab.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight','Home','End',' '].includes(event.key))return
+      event.preventDefault()
+      const i=event.key==='Home'?0:event.key==='End'?1:event.key===' '?index:1-index
+      tabs[i].click()
+      tabs[i].focus()
+    })
+  })
+  display(location.hash==='#games'?1:0)
+  window.addEventListener('hashchange',restore)
+  window.addEventListener('pageshow',restore)
 }

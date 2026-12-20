@@ -6,19 +6,47 @@ from pathlib import Path
 root = Path(__file__).resolve().parent
 base = 'https://tsan2711.github.io/whispering-bard/'
 products = {f.stem: json.loads(f.read_text()) for f in sorted((root / '_products').glob('*.json'))}
+games = [json.loads(f.read_text()) for f in sorted((root / '_games').glob('*.json'))]
+order = sorted(products, key=lambda k: (products[k]['status'] != 'live', k != 'ui-look'))
 urls = []
 
 
 def offer(p, prefix, detail=False):
     live = {'coming-soon': False, 'live': True}[p['status']]
     if live:
-        return f'<a class="cta" href="{p["store"]}">Unity Asset Store ↗</a> <b>{p["price"]} USD</b>'
+        more = '' if detail else f'<a href="{prefix}">Product details</a>'
+        return f'<a class="cta" href="{p["store"]}">Unity Asset Store ↗</a> <b>{p["price"]} USD</b>{more}'
     label = f'<b>Coming soon · {p["price"]} USD</b>'
     if detail:
         target = '#try' if p.get('themes') and p.get('trailer') else '#features'
         text = 'Try the themes' if target == '#try' else 'See features'
+        if p.get('gallery'):
+            target, text = '#skies', 'Explore all skies'
         return f'<a class="cta" href="{target}">{text} ↓</a> ' + label
-    return f'<a class="cta" href="{prefix}">See {p["name"]} in action →</a> {label}'
+    return f'<a class="cta" aria-label="View {p['name']} details" href="{prefix}">View details →</a> {label}'
+
+
+def gallery(p, detail=False):
+    g = p['gallery']
+    prefix = '../' if detail else ''
+    indices = range(len(g['names'])) if detail else g['picks']
+    def src(i):
+        return f"{prefix}{g['folder']}/{i:02}.webp"
+    buttons = ''.join(f'<button data-src="{src(i)}" aria-pressed="{str(i==0).lower()}">{g["names"][i]}</button>' for i in indices)
+    return f"""<div class="gallery" data-scene="{g['scene']}">
+    <img width="1280" height="720" loading="lazy" src="{src(0)}" alt="{g['scene']} in {g['names'][0]}">
+    <div class="presets" role="group" aria-label="Choose a sky" hidden>{buttons}</div>
+    <span aria-live="polite" class="caption">{g['scene']} · {g['names'][0]}</span></div>"""
+
+
+def game_section():
+    if not games:
+        return ''
+    cards = ''.join(f"""<a class="game" href="{g['url']}">
+    <img loading="lazy" width="630" height="500" src="{g['cover']}" alt="">
+    <div><small>{g['genre']}</small><h3>{g['name']}</h3><p>{g['description']}</p>
+    <span>Play on itch.io ↗</span></div></a>""" for g in games)
+    return f'<section id="games"><h2 class="sr">Games by Whispering Bard</h2><div class="games">{cards}</div></section>'
 
 
 def hero(slug, p, detail=False):
@@ -35,10 +63,14 @@ def hero(slug, p, detail=False):
         visual = f'''<div class="stage">{images}</div>
         <div class="controls" role="group" aria-label="Change theme" hidden>{buttons}
         <button class="motion" aria-label="Pause theme changes">Ⅱ</button></div>'''
+    elif p.get('gallery'):
+        visual = gallery(p)
     else:
         visual = f'<img src="{prefix}{p["preview"]}" alt="{p["name"]} preview">'
     if detail and p.get('trailer'):
         demo = ''
+        if p.get('gallery'):
+            demo = f'<section id="skies"><h2>One lake, {len(p["gallery"]["names"])} skies</h2>{gallery(p, True)}</section>'
         if p.get('themes'):
             demo = f'<section id="try"><h2>One screen, three themes</h2><div class="demo">{visual}</div></section>'
         return f'''<section class="trailer">
@@ -47,6 +79,17 @@ def hero(slug, p, detail=False):
         <div class="actions">{offer(p, slug + "/", True)}</div></div>
         <video id="trailer" controls playsinline preload="none" poster="../{p["share"]}" src="../{p["trailer"]}" aria-label="{p["name"]} silent demo"></video>
         </section><nav class="jump" aria-label="Product sections"><a href="#features">Features</a><a href="#compatibility">Compatibility</a><a href="#guide">Setup</a><a href="#faq">FAQ</a></nav>{demo}'''
+    if not detail:
+        if p.get('gallery'):
+            visual = visual.replace('<img ', f'<a href="{slug}/" aria-label="View {title}"><img ', 1).replace('<div class="presets"', '</a><div class="presets"', 1)
+        elif not p.get("themes"):
+            visual = f'<a href="{slug}/">{visual}</a>'
+        return f"""<article class="product" id="{slug}">
+        <div class="demo">{visual}</div>
+        <div class="copy"><small>{tag}</small>
+        <h2><a href="{slug}/">{title}</a></h2>
+        <p>{p['description']}</p></div>
+        <div class="actions">{offer(p,slug + '/')}</div></article>"""
     return f'''<section class="hero">
     <article><small>{tag}</small>
     <h1>{title}</h1><p>{p["description"]}</p>
@@ -61,7 +104,13 @@ def write(path, title, p, body):
     prefix = '../' if path else './'
     folder = root / path
     folder.mkdir(exist_ok=True)
-    desc = escape(p['description'])
+    desc = escape(p['description'] if path else 'Explore Unity assets from Whispering Bard. Compare UI Look themes and preview Bard Sky presets.')
+    home = '../' if path else ''
+    links = f'<a id="products-tab" href="{home}#assets">Products</a>'
+    if games:
+        links += f'<a id="games-tab" href="{home}#games">Games</a>'
+    guides = ' · '.join(f'<a href="{prefix}{k}/#guide">{products[k]["name"]} setup</a>' for k in order)
+    motion = '' if (p.get('themes') if path else any(item.get("themes") for item in products.values())) else '<button class="motion solo" aria-label="Pause animation">Ⅱ</button>'
     (folder / 'index.html').write_text(f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
@@ -76,27 +125,26 @@ def write(path, title, p, body):
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{prefix}media/mark.svg">
-<link rel="stylesheet" href="{prefix}site.css?v=43">
-<script defer src="{prefix}ink.js?v=43"></script>
-<script defer src="{prefix}themes.js?v=43"></script>
+<link rel="stylesheet" href="{prefix}site.css?v=54">
+<script defer src="{prefix}ink.js?v=54"></script>
+<script defer src="{prefix}themes.js?v=54"></script>
 </head><body>
 <header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
-<nav><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
+<nav class="tabs" aria-label="Browse">{links}</nav><nav class="tools"><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="#contact">Support</a>{motion}</nav></header>
 <main>{body}
 <section id="contact"><h2>Contact and support</h2>
 <p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
-<a href="{prefix}ui-look/#guide">UI Look setup and FAQ ↑</a></section></main>
+{guides}</section></main>
 <footer>UI Look icons, avatars and background scenery were generated with AI. The paper landscape illustrations on this site were also generated with AI.<br>
-Unity is a trademark of Unity Technologies. Whispering Bard and UI Look are not affiliated with Unity Technologies.</footer>
+Unity is a trademark of Unity Technologies. Whispering Bard and its products are not affiliated with Unity Technologies.</footer>
 </body></html>
 ''')
 
 
 catalog = ''
-for slug, p in products.items():
-    catalog += f'''<div class="row"><a aria-label="Explore {p['name']}" href="{slug}/"><img width="760" height="506" loading="lazy" src="{p['preview']}" alt=""></a>
-    <div><small>{p["category"]}</small><h3><a href="{slug}/">{p["name"]} →</a></h3>
-    <p>{p.get("catalog",p["description"])}</p><b>{"Coming soon" if p["status"] == "coming-soon" else "Available"} · {p["price"]} USD</b><p class="more"><a href="{slug}/#features">Features</a>　<a href="{slug}/#compatibility">Compatibility</a>　<a href="{slug}/#guide">Setup</a></p></div></div>'''
+for slug in order:
+    p = products[slug]
+    catalog += hero(slug, p)
     body = hero(slug, p, True) + '<section id="features"><h2>Inside ' + p['name'] + '</h2>'
     for heading, copy, *art in p['features']:
         image = f'<img loading="lazy" width="1400" height="787" src="../{art[0]}" alt="{art[1]}">' if art else ''
@@ -110,10 +158,10 @@ for slug, p in products.items():
     for q, a in p['faq']:
         body += f'<details><summary>{q}</summary><p>{a}</p></details>'
     body += '<div class="actions">' + offer(p, slug + "/", True) + '</div>'
-    write(slug + '/', f'{p["name"]} for {p["category"]} | Whispering Bard', p, body + '</section>')
+    write(slug + '/', f'{p["name"]} | {p["category"]} | Whispering Bard', p, body + '</section>')
 
-featured = products['ui-look']
+featured = products[order[0]]
 write('', 'Whispering Bard | Unity assets for game developers', featured,
-      hero('ui-look', featured) + '<section id="assets"><h2>Unity assets</h2>' + catalog + '</section>')
+      '<div id="assets"><h1 class="sr">Unity assets by Whispering Bard</h1>' + catalog + '</div>' + game_section())
 (root / 'sitemap.xml').write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
                                   ''.join(f'<url><loc>{url}</loc></url>\n' for url in urls) + '</urlset>\n')

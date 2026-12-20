@@ -1,7 +1,7 @@
 (()=>{
 const appear=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('seen',e.isIntersecting)))
 document.querySelectorAll('.score').forEach(s=>appear.observe(s))
-document.querySelectorAll('main section:not(.hero,.trailer)').forEach((s,n)=>{
+document.querySelectorAll('main section:not(.hero,.trailer,#games)').forEach((s,n)=>{
  if(s.querySelector('.score'))return
  const score=document.createElement('div')
  score.className='score'
@@ -88,7 +88,20 @@ function renderer(){
 let draw
 try{draw=renderer()}catch(e){console.warn(e.message)}
 // Draw only while the opening spread is in view.
-const opening=document.querySelector('.hero,.trailer')
+const opening=document.querySelector('#assets,.hero,.trailer')
+const storefront=document.querySelector('#assets')
+if(storefront){
+ const first=storefront.querySelector('.product')
+ function placeStaff(){
+  if(storefront.hidden)return
+  const edge=storefront.offsetTop+first.offsetTop+first.offsetHeight
+  document.body.style.setProperty('--line-top',edge+'px')
+  document.body.style.setProperty('--spread-height',(edge+(innerWidth<=740?110:Math.max(160,innerHeight*.2)))+'px')
+ }
+ new ResizeObserver(placeStaff).observe(first)
+ addEventListener('resize',placeStaff)
+ placeStaff()
+}
 const video=document.querySelector('video')
 const palette=[[.93,.27,.19],[.96,.61,.04],[.0,.63,.66]]
 const {sin,cos,PI}=Math
@@ -126,6 +139,7 @@ function frame(now){
   const arc=Math.pow(Math.max(0,u-.68)/.32,2)
   const flow=sin(u*12-t*.85)*.023+sin(u*21-t*.54)*.011
   const pluck=sin(19*u-5*t)*energy*.043
+  if(storefront)return h*(.47+flow*3+pluck*1.8+tilt*.04-sweep*.08)
   return h*((mobile?.888:.835)+flow+pluck-(mobile?.026:.48)*arc+tilt*.02-sweep*.085)
  }
  cursor=0
@@ -136,7 +150,7 @@ function frame(now){
   for(let i=0;i<=140;i++){
    const u=i/140,x=u*w
    const twist=sin(13*u-1.3*t+j*.56)
-   const y=center(u)+(j-2)*(mobile?4:8)*(twist+flare)
+   const y=center(u)+(j-2)*(storefront?3:mobile?4:8)*(twist+flare)
    const radius=.42+Math.pow(Math.abs(twist),4)*[1,4.8,2,.9,1.4][j]*(mobile?.6:1)
    if(i){
     vertex(prev,top,pigment,u-1/140,1);vertex(prev,bottom,pigment,u-1/140,1);vertex(x,y-radius,pigment,u,1)
@@ -147,7 +161,7 @@ function frame(now){
  }
  for(let i=0;i<(mobile?26:58);i++){
   const u=(i*.618+t*.024)%1,x=u*w
-  const y=center(u)+(mobile?16:34)*sin(i*17+t+u*8)*(1+energy+flare*3)
+  const y=center(u)+(storefront?14:mobile?16:34)*sin(i*17+t+u*8)*(1+energy+flare*3)
   const r=(1+i%5)*(1+flare),c=[1,0,2,3,6][i%5],a=t+i
   vertex(x-r,y,c);vertex(x+r*cos(a),y-r*1.8,c);vertex(x+r,y+r*.6,c)
  }
@@ -169,7 +183,7 @@ for(const ev of ['play','pause'])video?.addEventListener(ev,sync)
 reduced.addEventListener('change',sync)
 document.addEventListener('visibilitychange',request)
 canvas.addEventListener('webglcontextlost',()=>{draw=null;canvas.hidden=true})
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(opening)
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(storefront?canvas:opening)
 new ResizeObserver(resize).observe(canvas)
 addEventListener('scroll',()=>{scroll=Math.min(1,scrollY/h);if(!paused())request()},{passive:true})
 addEventListener('pointermove',e=>{if(!paused())tilt=e.clientY/h-.5})

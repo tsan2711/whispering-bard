@@ -1,0 +1,41 @@
+{
+  "name": "Bard Sky",
+  "category": "Unity Skybox Shader",
+  "price": "$12.99",
+  "status": "coming-soon",
+  "store": "https://assetstore.unity.com/packages/package/448476",
+  "description": "Take one scene from sunset to the northern lights with 24 editable skies and a per-camera mixer.",
+  "detail": "Choose from 24 animated skies, then blend between them on your camera as your game changes.",
+  "fit": "Unity 2022.3 · Built-in & URP 14",
+  "limits": "Use a perspective base camera. HDRP, XR and the URP 2D Renderer are outside the scope of this pack.",
+  "preview": "media/sky/00.webp",
+  "share": "media/sky/beacon.webp",
+  "trailer": "media/sky/bard-sky.mp4",
+  "gallery": {
+    "scene": "Beacon Lake",
+    "folder": "media/sky",
+    "picks": [0,6,15],
+    "names": ["Ember","Afterglow","Apricot","Lagoon","Jade","Copper","Polar","Frost","Glacier","Lilac","Monsoon","Solstice","Moonstone","Cassini","Orchid","Eclipse","Umbra","Mirage","Stardust","DeepSea","Twins","Wisteria","Cinder","Dawn"]
+  },
+  "features": [
+    ["Shape the horizon", "Set the sun and ring angle, add snow to four mountain layers or turn the horizon into a rippling lake. One shared 512 × 512 texture supplies the detail.", "media/sky/polar.webp", "Northern lights reflected in the lake"],
+    ["Time an eclipse", "Set the hold and transition times in Bard Sky Cycle, or call Sample() to drive the blend from gameplay.", "media/sky/temple.webp", "An eclipse framed by the Sun Temple gates"],
+    ["Start with a scene", "Open Beacon Lake, Sun Temple or Bard Sky Demo. The pack includes three prefabs, an English guide and the C# and shader source."]
+  ],
+  "compatibility": [
+    ["Tested in", "Unity 2022.3.62f3 Editor Play Mode on an Apple M2 Mac with Metal and Gamma color space."],
+    ["Pipelines", "Built-in and URP 14.0.12 Universal Renderer."],
+    ["Not tested", "Standalone players and mobile devices."]
+  ],
+  "guide": [
+    "Open Bard Sky Demo to see the sky on its own, or Beacon Lake to include the lighthouse.",
+    "Select a perspective camera and open <strong>Window → Whispering Bard → Sky Library</strong>.",
+    "Choose a sky and adjust the sun or the rings. For transitions, set the hold and transition times on Bard Sky Cycle."
+  ],
+  "manual": "<p>The package includes an English guide.</p>",
+  "faq": [
+    ["Does the lake reflect my objects?", "It reflects only the sky. The water, clouds and distant mountains are part of the skybox and have no collision or parallax."],
+    ["Will the scene lighting change with the sky?", "Lights, shadows and probes do not update automatically. The pack does not simulate weather."],
+    ["Are the island and temple included?", "Yes. They are separate static, unlit prefabs designed for the demo camera angles."]
+  ]
+}

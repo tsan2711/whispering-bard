@@ -146,3 +146,151 @@ footer{font-size:14px;color:var(--muted)}
  .cta{font-size:16px;padding:12px}
  .hero p,.trailer p{font-size:16px}
 }
+
+/* The second asset gets its own interactive spread, before the games. */
+.showcase .row{gap:5%;padding-top:54px}
+.showcase h2{font-size:clamp(62px,6vw,102px);margin:8px 0;color:var(--ink)}
+.showcase .row>div:last-child{flex:1}
+.showcase .actions{margin:26px 0}
+.gallery{position:relative;min-width:0}
+.showcase .gallery{width:54%;flex:none}
+.gallery img{width:100%;aspect-ratio:16/9;border-radius:36px 6px;outline:1px solid var(--hair);outline-offset:5px}
+.caption{display:block;font:italic 17px var(--font);text-align:center;color:var(--muted);margin:8px 0}
+.presets{display:flex;justify-content:center;gap:8px;margin-top:16px}
+.presets button{font:20px var(--font);padding:0 18px;border-bottom:2px solid transparent}
+.presets button[aria-pressed=true]{border-color:var(--tone);color:var(--deep)}
+#skies h2{text-align:center}
+#skies .gallery{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(345px,1fr);align-items:center;gap:8px 4%}
+#skies .presets{display:grid;grid-template-columns:repeat(3,1fr);margin:0;gap:3px}
+#skies button{padding:0 4px;font-size:18px}
+#skies button[aria-pressed=true]{background:var(--ink);color:white;border-radius:21px 4px}
+.trailer h1{font-size:clamp(68px,8.8vw,142px)}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:5%}
+.game{display:grid;grid-template-columns:43% 1fr;gap:6%;align-items:center;text-decoration:none}
+.game img{border-radius:3px 24px;transition:transform .3s}
+.game h3{font-size:clamp(29px,2.7vw,43px)}
+.game p{font-size:16px;margin-bottom:12px;color:var(--muted)}
+.game span{font:italic 19px var(--font);text-decoration:underline}
+.game small{font-size:11px}
+@media(prefers-reduced-motion:no-preference){
+ .game:hover img,.game:focus-visible img{transform:translateY(-5px) rotate(-2deg)}
+}
+@media(max-width:1100px){
+ .game{display:block}
+ .game img{width:100%;margin-bottom:20px}
+ .showcase .gallery{width:49%}
+}
+@media(max-width:860px){
+ header{height:100px;flex-direction:column;justify-content:center;gap:4px}
+ header nav{width:100%;max-width:480px;justify-content:space-evenly;gap:2px}
+ .brand{font-size:24px}
+ .brand img{display:block}
+ .hero,.trailer{min-height:calc(var(--sky) - 100px);padding-top:6px}
+ .showcase .gallery{width:100%}
+ .showcase .row{padding-top:24px;gap:24px}
+ .presets button{padding:0 12px}
+ #skies .gallery{grid-template-columns:100%}
+ #skies .presets{grid-template-columns:repeat(4,1fr);margin-top:16px}
+ #skies .caption{grid-row:2;margin:10px 0 0}
+ .trailer h1{font-size:clamp(56px,13vw,88px)}
+ .hero .demo:has(.gallery){width:min(91%,500px)}
+}
+@media(max-width:560px){
+ .games{grid-template-columns:100%;gap:32px}
+ .game{display:grid;grid-template-columns:36% 1fr}
+ .game p{font-size:14px;line-height:1.45}
+ .game img{margin:0}
+ .game h3{font-size:28px;margin:4px 0}
+ .game small:before{display:none}
+ #skies .presets{grid-template-columns:repeat(3,1fr);margin-top:0}
+ #skies button{font-size:16px}
+ .game span{font-size:17px}
+ .hero .fit{margin-top:10px}
+ .hero p{margin-bottom:14px}
+}
+@media(max-width:365px){header nav{font-size:15px}.presets button{padding:0 6px}}
+
+/* Storefront */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px}
+header nav{width:auto}
+.tools{justify-self:end}
+.tabs{gap:4px;background:#eae6e166;border:1px solid var(--hair);border-radius:40px;padding:3px}
+.tabs a{display:block;padding:7px 26px;border-radius:34px;font:20px var(--font)}
+.tabs a[aria-selected=true],body:not(:has(#assets)) #products-tab{background:var(--ink);color:white}
+.game-view .music,.game-view .solo,.game-view #wind{display:none}
+#assets,#games{scroll-margin-top:108px;width:min(84%,1190px);margin:auto;min-height:calc(var(--sky) - 96px);padding:clamp(14px,3vh,42px) 0 calc(var(--sky)*.21)}
+#assets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:72px 9%;align-content:start}
+.product{width:100%;display:flex;flex-direction:column}
+.product .demo{width:100%;height:clamp(282px,38svh,440px);display:flex;flex-direction:column;justify-content:flex-end}
+.product .stage{width:min(100%,clamp(310px,39svh,515px));margin:auto auto 0}
+.product .gallery{display:contents}
+.product .gallery a,.product .demo>a{display:block;max-width:100%;width:clamp(376px,47svh,580px);margin:auto auto 0}
+.product .gallery img{border-radius:28px 6px}
+.product .controls,.product .presets{margin:15px auto 0;align-items:center;min-height:50px}
+.product .caption{display:none}
+.product .copy{margin:20px auto 0;width:100%;max-width:456px}
+.product small{font-size:12px}
+.product h2{margin:3px 0;font-size:clamp(49px,5vw,78px);color:var(--ink);line-height:1}
+.product h2 a{text-decoration:none}
+.product p{font:19px/1.4 Georgia,serif;margin:10px 0 18px}
+.product .actions{width:100%;max-width:456px;margin:auto auto 0}
+.product .cta{font-size:18px;padding:12px 22px}
+#games{padding-top:8vh}
+.games{gap:8%}
+.game{display:block}
+.game img{width:100%;aspect-ratio:1.65;object-fit:cover;object-position:50% 32%;margin-bottom:24px}
+.game h3{font:italic 50px/1 var(--font)}
+.game p{font-size:18px}
+.game span{color:var(--deep)}
+@media(max-width:1100px){
+ #assets{width:90%;gap:54px 6%}
+ .product p{font-size:17px}
+ .product .actions{gap:12px}
+}
+@media(max-width:860px){
+ header{grid-template-columns:1fr auto;gap:4px;padding:10px 0;height:110px}
+ .tabs{grid-row:2;grid-column:1/-1;justify-self:center}
+ .tabs a{padding:6px 25px;font-size:18px}
+ .tools{justify-content:flex-end}
+ .brand{font-size:22px}
+ .product .controls button{padding:0 6px}
+ .product .demo{height:300px}
+ .product .stage{max-height:236px;max-width:330px}
+ .product .cta{padding:11px 15px;font-size:16px}
+ .product .actions b{font-size:14px}
+ #games{padding-top:25px}
+}
+@media(max-width:740px){
+ #assets,#games{width:89%;max-width:500px;padding:18px 0 60px}
+ #assets,.games{grid-template-columns:100%;gap:64px}
+ .product .demo{height:auto}
+ .product .gallery a{width:97%}
+ .product .copy{margin-top:10px}
+ .product .controls,.product .presets{margin-top:8px}
+ .product .controls button{padding-inline:4px}
+ .product .actions{gap:15px}
+ .game img{aspect-ratio:1.46}
+ .game h3{font-size:40px}
+ .game p{font-size:16px}
+ .game img{margin-bottom:12px}
+ body:has(#assets) main:before,body:has(#assets) #wind{height:min(760px,calc(540px + 55vw))}
+}
+
+.game img{object-position:50% 0;aspect-ratio:1.52}
+.tools{gap:16px}
+.product h2 a:hover{text-decoration:underline;text-decoration-thickness:2px}
+#assets{position:relative;min-height:0;padding-bottom:0}
+#assets:not([hidden]){margin-bottom:clamp(140px,20svh,220px)}
+body:has(#assets) main:before{height:var(--spread-height,100svh)}
+body:has(#assets) #wind{height:105px;top:var(--line-top,86svh)}
+.game-view main:before{height:var(--sky)}
+@media(max-width:740px){
+ #assets{gap:116px}
+ #assets:not([hidden]){margin-bottom:10px}
+ body:has(#assets) main:before{height:var(--spread-height,760px)}
+ .game-view main:before{display:none}
+ .product .actions{gap:12px}
+ .product .actions b{font-size:14px}
+ .product .controls{padding-inline:1px}
+}
