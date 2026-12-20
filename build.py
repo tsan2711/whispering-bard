@@ -61,6 +61,7 @@ def write(path, title, p, body):
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{prefix}media/mark.svg">
 <link rel="stylesheet" href="{prefix}site.css">
+<script defer src="{prefix}ink.js"></script>
 <script defer src="{prefix}themes.js"></script>
 </head><body>
 <header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>

@@ -19,7 +19,7 @@ header a,.cta,h3 a{text-decoration:none}
 a:hover{text-decoration:underline}
 :focus-visible,.cta:focus-visible{outline:3px solid white;outline-offset:6px}
 
-main{overflow:clip}
+main{overflow-x:clip}
 main:before{content:'';position:absolute;inset:0 0 auto;z-index:-1;height:clamp(806px,100svh,1056px);background:url(media/dusk.webp) center/100% 100% no-repeat}
 .hero{min-height:clamp(700px,calc(100svh - 106px),950px);padding:4vh 0 13vh;gap:2%}
 article{width:46%}
@@ -36,10 +36,8 @@ p{font-size:19px;line-height:1.55;max-width:680px;margin:14px 0}
 
 .demo{width:52%}
 .stage{position:relative;aspect-ratio:1.18;isolation:isolate}
-.stage:before,.stage:after{content:'';position:absolute;inset:-5% 9%;border:1px solid var(--hair);border-radius:50%;transform:rotate(-26deg);z-index:-1}
-.stage:after{inset:13% -8%;transform:rotate(-30deg);border-color:#ebc38888}
-.stage img{position:absolute;width:39%;left:30.5%;top:8%;border-radius:7%/4%;outline:1px solid #ffe1a0;box-shadow:0 12px 44px #021625b0}
-.stage img[data-slot="0"]{z-index:2}
+.stage img{position:absolute;cursor:pointer;width:39%;left:30.5%;top:8%;border-radius:7%/4%;outline:1px solid #ffe1a0;box-shadow:0 12px 44px #021625b0}
+.stage img[data-slot="0"]{z-index:2;cursor:default}
 .stage img[data-slot="1"]{transform:translate(-74%,1%) scale(.78) rotate(-6deg)}
 .stage img[data-slot="2"]{transform:translate(74%,1%) scale(.78) rotate(6deg)}
 .controls{width:fit-content;justify-content:center;margin:28px auto 0;gap:4px;padding:5px 9px 5px 16px;background:#071727e8;border:1px solid var(--hair);border-radius:40px;position:relative}
@@ -49,13 +47,11 @@ button:hover,button[aria-pressed=true]{color:var(--accent);text-decoration:under
 .motion{border:1px solid var(--hair);border-radius:50%;font-size:14px;padding:0;width:44px}
 @media(prefers-reduced-motion:no-preference){
   .stage img{transition:transform 1s cubic-bezier(.22,.86,.25,1)}
-  .demo:has(.motion[data-playing=true]) .stage:after{animation:drift 12s ease-in-out infinite alternate}
 }
-@keyframes drift{to{transform:rotate(-12deg)}}
 
 section,footer{padding:66px 0;line-height:1.7}
 section:not(.hero){position:relative}
-section:not(.hero):before{content:'✧';display:block;color:var(--accent);font-size:22px;position:absolute;top:0;width:100%;text-align:center;background:linear-gradient(90deg,transparent,var(--hair) 45%,transparent 48% 52%,var(--hair) 55%,transparent) center/100% 1px no-repeat}
+section:not(.hero):before{content:'✧';height:40px;display:block;color:var(--accent);font-size:22px;position:absolute;top:0;width:100%;text-align:center;background:linear-gradient(90deg,transparent,var(--hair) 39%,transparent 43% 57%,var(--hair) 61%,transparent) center/100% 1px no-repeat}
 footer{font-size:14px;border-top:1px solid var(--hair)}
 h2{font-size:clamp(40px,5vw,70px);font-style:italic;color:var(--accent);margin:10px 0 32px}
 h3{font-size:clamp(32px,3vw,44px);margin:10px 0}
@@ -82,7 +78,6 @@ code{overflow-wrap:anywhere;background:#193142;color:var(--ink)}
   header,section,footer{width:90%}
   header{height:78px}
   .brand{font-size:22px;gap:6px}
-  .brand img{width:28px}
   nav{gap:16px;font-size:16px}
   main:before{height:940px;background-size:auto 100%;background-position:65% center;mask-image:linear-gradient(#0008,#0006 36%,black 60%,black 90%,transparent)}
   .hero,.row,#features .row:nth-of-type(2){flex-direction:column;gap:24px}
@@ -108,3 +103,23 @@ code{overflow-wrap:anywhere;background:#193142;color:var(--ink)}
   .cta{padding:11px 14px;font-size:16px}
   button{padding:0 7px}
 }
+.hero{position:relative}
+.ink{position:absolute;pointer-events:none;top:-106px;left:50%;transform:translateX(-50%);width:100vw;height:calc(100% + 106px);mask-image:linear-gradient(transparent,#000 14%,#000 84%,transparent)}
+.ink:first-of-type{mix-blend-mode:screen;z-index:-1}
+.ink:last-of-type{z-index:0}
+.stage img{z-index:1}
+.brand img{width:56px;height:auto}
+.controls{z-index:4}
+@media(max-width:800px){
+  .ink{top:-78px;height:calc(100% + 78px)}
+  .brand img{width:34px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .stage{animation:float 6s ease-in-out infinite alternate;animation-play-state:paused}
+  .demo:has(.motion[data-playing=true]) .stage{animation-play-state:running}
+  .cta{transition:transform .35s,box-shadow .35s}
+  .cta:hover{transform:translateY(-3px);box-shadow:0 0 28px #ffb94a61}
+  .brand:hover img{animation:glint 1s ease-out}
+}
+@keyframes float{to{translate:0 -8px}}
+@keyframes glint{40%{filter:brightness(1.6) drop-shadow(0 0 8px #ffa939)}}
