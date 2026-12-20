@@ -90,19 +90,23 @@ try{draw=renderer()}catch(e){console.warn(e.message)}
 // Draw only while the opening spread is in view.
 const opening=document.querySelector('#assets,.hero,.trailer')
 const storefront=document.querySelector('#assets')
+if(!draw)canvas.classList.add('still')
 if(storefront){
  const first=storefront.querySelector('.product')
  function placeStaff(){
   if(storefront.hidden)return
-  const edge=storefront.offsetTop+first.offsetTop+first.offsetHeight
+  const items=[...storefront.querySelectorAll('.product:not([hidden])')]
+  canvas.hidden=!items.length
+  if(!items.length)return
+  const edge=storefront.offsetTop+items[0].offsetTop+items[0].offsetHeight
   document.body.style.setProperty('--line-top',edge+'px')
   document.body.style.setProperty('--spread-height',(edge+(innerWidth<=740?110:Math.max(160,innerHeight*.2)))+'px')
  }
- new ResizeObserver(placeStaff).observe(first)
+ if(first)new ResizeObserver(placeStaff).observe(first)
  addEventListener('resize',placeStaff)
  placeStaff()
 }
-const video=document.querySelector('video')
+const video=document.querySelector('#trailer')
 const palette=[[.93,.27,.19],[.96,.61,.04],[.0,.63,.66]]
 const {sin,cos,PI}=Math
 let w,h,visible=false,raf=0,last=0,t=0,beat=-5,chord=-5,tilt=0,scroll=0
@@ -125,7 +129,7 @@ function frame(now){
  raf=0
  if(!visible||document.hidden)return
  const still=paused()
- if(!still && now-last<25){request();return}
+ if(!still && now-last<32){request();return}
  const dt=Math.min(.06,(now-last)/1000)
  last=now
  if(!still)t+=dt
@@ -182,7 +186,7 @@ if(motion)new MutationObserver(sync).observe(motion,{attributes:true,attributeFi
 for(const ev of ['play','pause'])video?.addEventListener(ev,sync)
 reduced.addEventListener('change',sync)
 document.addEventListener('visibilitychange',request)
-canvas.addEventListener('webglcontextlost',()=>{draw=null;canvas.hidden=true})
+canvas.addEventListener('webglcontextlost',()=>{draw=null;canvas.classList.add('still')})
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()}).observe(storefront?canvas:opening)
 new ResizeObserver(resize).observe(canvas)
 addEventListener('scroll',()=>{scroll=Math.min(1,scrollY/h);if(!paused())request()},{passive:true})

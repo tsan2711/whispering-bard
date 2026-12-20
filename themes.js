@@ -1,3 +1,4 @@
+let audio
 for (const demo of document.querySelectorAll('.demo')) {
   const controls = demo.querySelector('.controls')
   if (!controls) continue
@@ -9,7 +10,7 @@ for (const demo of document.querySelectorAll('.demo')) {
   const music = document.querySelector('.music')
   const phrases = [[62,69,76], [62,65,69,74], [69,76,81], [62,69,74,76,81]]
   phrases.push([74,81,86,85,81,76,78,81,74])
-  let audio
+
   function pluck(index) {
     if (music.getAttribute('aria-pressed') !== 'true' || !audio) return
     phrases[index].forEach((note, i) => {
@@ -29,7 +30,7 @@ for (const demo of document.querySelectorAll('.demo')) {
     })
   }
   music.hidden = !window.AudioContext
-  music.addEventListener('click', async () => {
+  if(!music.dataset.bound)music.addEventListener('click', async () => {
     const on = music.getAttribute('aria-pressed') !== 'true'
     try {
       if (on) {
@@ -46,6 +47,7 @@ for (const demo of document.querySelectorAll('.demo')) {
       music.hidden = true
     }
   })
+  music.dataset.bound='true'
   const stage = demo.querySelector('.stage')
   const compare = document.createElement('button')
   compare.className = 'compare'
@@ -76,7 +78,7 @@ for (const demo of document.querySelectorAll('.demo')) {
   let current = 0
   let timer
   let visible = false
-  const trailer = document.querySelector('video')
+  const trailer = document.querySelector('#trailer')
   let autoplay = !reduced.matches
   let chosen = false
 
@@ -122,7 +124,7 @@ for (const demo of document.querySelectorAll('.demo')) {
   pictures.forEach((image, index) => image.addEventListener('click', () => {
     if (performance.now() < ignoreUntil) return
     if (current !== index || stage.classList.contains('comparing')) choices[index].click()
-    else document.querySelector('.product .copy a')?.click()
+    else demo.closest('.product')?.querySelector('.copy a')?.click()
   }))
   let drag, ignoreUntil = 0
   stage.addEventListener('pointerdown', event => {
@@ -157,19 +159,40 @@ for (const demo of document.querySelectorAll('.demo')) {
 for (const gallery of document.querySelectorAll('.gallery')) {
   const image = gallery.querySelector('img')
   const caption = gallery.querySelector('.caption')
-  const buttons = [...gallery.querySelectorAll('button')]
+  const buttons = [...gallery.querySelectorAll('.presets button')]
+  const scenes = [...gallery.querySelectorAll('.locations button')]
+  let scene = scenes[0], active = buttons[0]
+  scenes.forEach(key => key.onclick = () => {
+    scene = key
+    select(active)
+  })
   let revision = 0
   async function select(button) {
     const id = ++revision
     const frame = new Image()
-    frame.src = button.dataset.src
+    active = button
+    frame.src = scene ? scene.dataset.folder + '/' + button.dataset.src.split('/').pop() : button.dataset.src
     try { await frame.decode() }
     catch {
       if (id === revision) caption.textContent = 'Could not load this sky. Try again.'
       return
     }
     if (id !== revision) return
+    if (scene) {
+      gallery.dataset.scene = scene.textContent
+      for (const key of scenes) key.setAttribute('aria-pressed',String(key===scene))
+    }
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('paused')) {
+      const wash=image.cloneNode()
+      const parent=image.parentElement
+      parent.style.position='relative'
+      wash.alt=''
+      Object.assign(wash.style,{position:'absolute',top:image.offsetTop+'px',left:image.offsetLeft+'px',width:image.offsetWidth+'px',pointerEvents:'none'})
+      parent.append(wash)
+      wash.animate([{opacity:1},{opacity:0}],{duration:480,easing:'ease-out'}).finished.then(()=>wash.remove())
+    }
     image.src = frame.src
+    gallery.dispatchEvent(new CustomEvent('themechange',{bubbles:true,detail:buttons.indexOf(button)%3}))
     image.alt = gallery.dataset.scene + ' in ' + button.textContent
     caption.textContent = gallery.dataset.scene + ' · ' + button.textContent
     for (const key of buttons) key.setAttribute('aria-pressed', String(key === button))
@@ -186,6 +209,14 @@ for (const gallery of document.querySelectorAll('.gallery')) {
   })
   gallery.querySelector('.presets').hidden = false
 }
+
+const posters = new IntersectionObserver(entries=>{
+  for(const entry of entries) if(entry.isIntersecting) {
+    entry.target.poster=entry.target.dataset.poster
+    posters.unobserve(entry.target)
+  }
+},{rootMargin:'120px'})
+document.querySelectorAll('video[data-poster]').forEach(v=>posters.observe(v))
 
 const solo = document.querySelector('.solo')
 if (solo) {
@@ -214,10 +245,11 @@ if (productsPanel && gamesPanel) {
       tabs[i].setAttribute('aria-selected',String(i===index))
       tabs[i].tabIndex = i===index ? 0 : -1
     })
+    panels[1-index].querySelectorAll('video').forEach(video=>video.pause())
     document.body.classList.toggle('game-view',index===1)
   }
   function restore() {
-    if (location.hash==='#contact') return
+    if (location.hash==='#contact' || location.hash==='#content') return
     display(location.hash==='#games'?1:0)
     if(['#games','#assets'].includes(location.hash))scrollTo(0,0)
   }
@@ -244,4 +276,21 @@ if (productsPanel && gamesPanel) {
   display(location.hash==='#games'?1:0)
   window.addEventListener('hashchange',restore)
   window.addEventListener('pageshow',restore)
+}
+
+const search = document.querySelector('.finder input')
+if (search) {
+  const items = [...productsPanel.querySelectorAll('.product')]
+  search.addEventListener('input',()=>{
+    for(const item of items) item.hidden=!item.querySelector('.copy').textContent.toLowerCase().includes(search.value.trim().toLowerCase())
+    document.querySelector('.finder output').textContent=items.filter(item=>!item.hidden).length+' results'
+    window.dispatchEvent(new Event('resize'))
+  })
+}
+for(const video of document.querySelectorAll('video')){
+  video.addEventListener('play',()=>{
+    for(const other of document.querySelectorAll('video')) if(other!==video) other.pause()
+  })
+  new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)video.pause()}).observe(video)
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)video.pause()})
 }

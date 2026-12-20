@@ -3,5 +3,10 @@
   "genre": "Strategy · Puzzle",
   "description": "Turn mirrors by day, then fire a single beam at night. Every bounce multiplies the damage.",
   "cover": "media/light-routing.webp",
-  "url": "https://tsan2711.itch.io/light-routing"
+  "url": "https://tsan2711.itch.io/light-routing",
+  "status": "live",
+  "thumbnail": "media/light-routing/thumbnail-61d57f91244903ce.webp",
+  "share": "media/light-routing/share-61d57f91244903ce.webp",
+  "trailer": "media/light-routing/trailer-fada2e1ac5719bb0.mp4",
+  "poster": "media/light-routing/poster-fada2e1ac5719bb0.jpg"
 }

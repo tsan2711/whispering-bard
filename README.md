@@ -1,31 +1,51 @@
 # Whispering Bard
 
-Edit a product in `_products/` or copy an existing JSON file under a new URL slug.
-Use trusted HTML in guide, manual and FAQ copy. Use paths relative to the site root for media.
-For a single preview image omit themes. For the interactive theme switcher supply three names matching
-lowercase WebP filenames under media. The trailer is optional.
+Static GitHub Pages site at `/whispering-bard/`. Python 3.12+, Pillow for imports, FFmpeg and ffprobe for trailers. No runtime dependencies or publishing command.
 
-Keep status at `coming-soon` until the public package URL works. Change to `live` to show the store link.
-Run `python3 build.py` and include generated HTML and sitemap changes in the commit.
-GitHub Pages serves the checked-in files directly.
-
-For local preview from the repository root run
+## Daily use
 
 ```sh
-preview=$(mktemp -d)
-ln -s "$PWD" "$preview/whispering-bard"
-python3 -m http.server 8453 --bind 127.0.0.1 --directory "$preview"
+python3 tools/sync.py add new-asset --source /path/to/release
+python3 tools/sync.py update ui-look --dry-run
+python3 tools/sync.py update --all
+python3 tools/sync.py build
+python3 tools/sync.py check
+python3 tools/sync.py preview
 ```
 
-Open http://127.0.0.1:8453/whispering-bard/ and check #contact.
+Open http://127.0.0.1:8468/whispering-bard/ in Safari. Preview serves saved output. Rebuild after changes. Run `python3 tools/test_sync.py` for disposable fixtures.
 
-## Homepage order
+- Omit the slug to derive it from a folder. Use an explicit slug for version folders. Add `--game` for games. Use `update SLUG --source NEW_FOLDER` to rebind a release.
+- Drafts, their media, candidate lists and machine paths stay under ignored `.local/`. Review `.local/drafts/SLUG.json`. The first confirmed visible state copies it to `_products/SLUG.json` or `_games/SLUG.json`, which becomes authoritative. The old draft remains a snapshot.
+- An asset needs name, category, description, price like `$9.99`, preview and share. A game needs name, genre, description and cover. Live requires store (Unity package URL) or url (itch.io). Review each claim against listing and QA. Supply missing fields manually.
+- Sync reads named public fields, tracks source document changes and updates version and mapped media when unedited. Draft descriptions can follow the source until edited. Visible copy, art direction, price and status stay manual. Remove a mapped field to resume automatic updates. Existing UI Look and Bard Sky visuals are curated overrides. Their local registrations track version and document changes. The games also track landscape trailers and derivatives.
+- Review with `--dry-run` and `git diff`. Only use confirmed amounts. Verify the checkout page, package identity and price in a public browser before live. The URL argument records the operator's check for the command and is compared with the catalog. The CLI does not verify a checkout.
 
-Products marked `live` appear before upcoming products. UI Look takes priority
-when statuses match. Products share the default Products tab. Each has a dedicated detail page.
-Add a game with one JSON file under `_games/` and a local cover image.
-Use only public game URLs. Games are shown in their own tab at `#games`.
+```sh
+python3 tools/sync.py set new-asset --status coming-soon --confirm
+python3 tools/sync.py set new-asset --price '$9.99' --confirm
+python3 tools/sync.py set new-asset --status live --verified-url "$VERIFIED_URL" --confirm
+python3 tools/sync.py set new-asset --status archived --confirm
+```
 
-For sky galleries use the zero-based order in `gallery.names`. The first
-material is the default. Store each capture as a two-digit WebP in
-`gallery.folder`. The home preview uses the indices in `gallery.picks`.
+Rebuild and check after any change. Archived entries disappear from the catalog and sitemap. A previously generated page becomes a noindex link home. Existing tracked media and JSON can still be addressed on Pages. Never store private material there.
+
+## Presentation and mapping
+
+Use `--mapping /path/to/map.json` on add or update. Paths are relative to the selected source. Only select public marketing files. Example mapping follows.
+
+```json
+{
+  "media": {"preview": "media/cover.png", "trailer": "media/demo.mp4"},
+  "fields": {"version": {"file": "QA.md", "pattern": "Version ([0-9.]+)"}},
+  "gallery": {"scene": "Demo", "names": ["Before", "After"], "picks": [0,1], "files": ["media/a.png","media/b.png"]}
+}
+```
+
+Games use cover instead of preview. Ambiguous inputs remain unmapped. Inspect candidates in `.local/sources/SLUG.json`. To register a fresh checkout, use update with the appropriate product store folder, Bard Sky release folder or game root. For the current games map cover to production/store/cover-1920x1080.png and trailer to production/store/video-16x9.mp4.
+
+- Default still, optional detail trailer. Set `showcase` to `video` for inline playback on the shelf. Use `themes` with three names and lower-case WebPs in `themeFolder`, or a gallery as above. Bard Sky illustrates numbered captures with multiple scenes. Choose one interaction.
+- `layout` accepts paired or wide. Live ranks first, then featured, then lower order. Use accent (#RRGGBB), cta, related (slugs), galleryTitle and galleryCTA. The fifth asset enables search.
+- See UI Look for feature rows, compatibility, guide and FAQ. Only simple trusted formatting is supported. A new interaction belongs in build.py, themes.js and site.css. Keep still media usable without WebGL.
+
+Local commits only after reviewing staged files. Publishing requires separate explicit owner approval.

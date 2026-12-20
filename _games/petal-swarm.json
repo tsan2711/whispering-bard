@@ -3,5 +3,10 @@
   "genre": "Casual",
   "description": "Fly a swarm of petals through a sleeping grey town and paint it back to life.",
   "cover": "media/petal-swarm.webp",
-  "url": "https://tsan2711.itch.io/petal-swarm"
+  "url": "https://tsan2711.itch.io/petal-swarm",
+  "status": "live",
+  "thumbnail": "media/petal-swarm/thumbnail-9509b6c948ee227e.webp",
+  "share": "media/petal-swarm/share-9509b6c948ee227e.webp",
+  "trailer": "media/petal-swarm/trailer-425709d78c7f9e68.mp4",
+  "poster": "media/petal-swarm/poster-425709d78c7f9e68.jpg"
 }
