@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-320 -320 640 640" fill="none" stroke="#f5d598">
+<defs>
+  <path id="ray" d="M0-260V-301 M-6-280L0-298L6-280L0-274Z"/>
+  <path id="major" d="M0-267V-280 M-3-283L0-287L3-283L0-280Z"/>
+  <g id="arc"><use href="#ray"/><use href="#major" transform="rotate(15)"/><use href="#major" transform="rotate(30)"/></g>
+  <g id="quadrant"><use href="#arc"/><use href="#arc" transform="rotate(45)"/></g>
+</defs>
+<g stroke-width=".8" opacity=".62">
+<circle r="263"/><circle r="267"/><circle r="275" stroke-dasharray=".8 4.2" stroke-width="5"/>
+<circle r="235" stroke-dasharray="1 6"/><circle r="213"/>
+<use href="#quadrant"/><use href="#quadrant" transform="rotate(90)"/><use href="#quadrant" transform="rotate(180)"/><use href="#quadrant" transform="rotate(270)"/>
+<ellipse rx="316" ry="158" transform="rotate(-34)"/>
+</g>
+<g fill="#ffda92">
+<path d="M0-316L4-302L14-300L4-298L0-284L-4-298L-14-300L-4-302Z"/>
+<circle cx="-232" cy="-132" r="3"/><circle cx="233" cy="131" r="4"/>
+</g>
+</svg>
