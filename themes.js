@@ -19,7 +19,8 @@ for (const demo of document.querySelectorAll('.demo')) {
 
   function play(enabled) {
     clearInterval(timer)
-    timer = enabled ? setInterval(() => select((current + 1) % choices.length), 3600) : null
+    timer = enabled ? setInterval(() => select((current + 1) % choices.length), 4800) : null
+    motion.dataset.playing = String(enabled)
     motion.textContent = enabled ? 'Ⅱ' : '▶'
     motion.setAttribute('aria-label', enabled ? 'Pause theme changes' : 'Play theme changes')
   }

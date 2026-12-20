@@ -21,7 +21,7 @@ def offer(p, prefix, detail=False):
 
 def hero(slug, p, detail=False):
     prefix = '../' if detail else ''
-    title = p['name'] if detail else '<br>'.join(p['headline'])
+    title = p['name'] if detail else p['headline'][0] + '<br><em>' + p['headline'][1] + '</em>'
     tag = p['category'] if detail else p['name'] + '　/　' + p['category']
     if p.get('themes'):
         images = buttons = ''
@@ -33,7 +33,7 @@ def hero(slug, p, detail=False):
         <button class="motion" aria-label="Pause theme changes">Ⅱ</button></div>'''
     else:
         visual = f'<img src="{prefix}{p["preview"]}" alt="{p["name"]} preview">'
-    return f'''<section class="hero"><article><small>✦　{tag}</small>
+    return f'''<section class="hero"><article><small>{tag}</small>
     <h1>{title}</h1><p>{p["description"]}</p>
     <div class="actions">{offer(p, slug + "/", detail)}</div></article>
     <div class="demo">{visual}</div></section>'''
@@ -59,11 +59,11 @@ def write(path, title, p, body):
 <meta property="og:image" content="{base}{p["share"]}">
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="{prefix}media/bard.png">
+<link rel="icon" href="{prefix}media/mark.svg">
 <link rel="stylesheet" href="{prefix}site.css">
 <script defer src="{prefix}themes.js"></script>
 </head><body>
-<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/bard.png" alt="">Whispering Bard</a>
+<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
 <nav><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
 <main>{body}
 <section id="contact"><h2>Contact and support</h2>
