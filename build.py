@@ -21,8 +21,8 @@ def offer(p, prefix, detail=False):
 
 def hero(slug, p, detail=False):
     prefix = '../' if detail else ''
-    title = p['name'] if detail else 'Whispering<br><em>Bard</em>'
-    tag = p['category'] if detail else 'Unity assets'
+    title = p['name'] if detail else p['headline'][0] + '<br><em>' + p['headline'][1] + '</em>'
+    tag = p['category'] if detail else p['name'] + '　/　' + p['category']
     if p.get('themes'):
         images = buttons = ''
         for i, theme in enumerate(p['themes']):
@@ -34,9 +34,9 @@ def hero(slug, p, detail=False):
     else:
         visual = f'<img src="{prefix}{p["preview"]}" alt="{p["name"]} preview">'
     return f'''<section class="hero"><article><small>{tag}</small>
-    <h1>{title}</h1><p>{"" if detail else "<strong>" + p["name"] + "</strong>　"}{p["description"]}</p>
+    <h1>{title}</h1><p>{p["description"]}</p>
     <div class="actions">{offer(p, slug + "/", detail)}</div></article>
-    <div class="demo"><div class="disc" aria-hidden="true"></div>{visual}</div></section>'''
+    <div class="demo">{visual}</div></section>'''
 
 
 def write(path, title, p, body):
@@ -64,9 +64,9 @@ def write(path, title, p, body):
 <script defer src="{prefix}ink.js"></script>
 <script defer src="{prefix}themes.js"></script>
 </head><body>
-<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt=""><span>Whispering Bard</span></a>
+<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
 <nav><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
-<main><div class="sky" aria-hidden="true"></div>{body}
+<main>{body}
 <section id="contact"><h2>Contact and support</h2>
 <p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
 <a href="{prefix}ui-look/#guide">UI Look setup and FAQ ↑</a></section></main>

@@ -8,11 +8,12 @@ function illuminate(hero, reduced) {
   const gl = canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false})
   let frame=0, last=0, seconds=0, beat=3, playing=false, theme=0
   let cursor=0, x=.75, y=.5, mx=x, my=y
-  const palettes=[[1,.56,.19],[.64,.82,.27],[.17,.58,1]]
+  const palettes=[[.14,.8,.76],[1,.57,.18],[.17,.58,1]]
+  let secret=false
   const tint=[...palettes[0]]
   // Measure once per layout, then update only compositor transforms while scrolling.
   const blocks = [...document.querySelectorAll('section:not(.hero) > h2, .row, video, dl, ol, details, #contact p')]
-  const disc=hero.querySelector('.disc')
+  const orbit=hero.querySelector('.stage')
   const scores=Array.from(document.querySelectorAll('section:not(.hero)'), section => {
     const strip=document.createElement('div')
     strip.className='score'
@@ -38,7 +39,7 @@ function illuminate(hero, reduced) {
     top = scrollY
     page = Math.min(1, Math.max(0, top/end))
     const rise=reduced.matches ? 0 : Math.min(1,Math.max(0,top/height))
-    if(top<height*1.2) disc.style.translate='0 '+Math.round(rise*127)+'px'
+    if(top<height*1.2) orbit.style.setProperty('--roll',Math.round(rise*70)+'deg')
     for(const mark of marks) {
       const played=reduced.matches ? 1 : Math.min(1,Math.max(0,(height+top-mark.y)/(.5*height)))
       if(played===mark.played) continue
@@ -72,6 +73,7 @@ function illuminate(hero, reduced) {
   }
   shader(gl.VERTEX_SHADER,`
     precision highp float;
+    uniform float secret;
     uniform float time, journey, turn, pulse, letters[14];
     uniform vec3 pointer;
     uniform vec2 screen;
@@ -88,7 +90,7 @@ function illuminate(hero, reduced) {
       float pace=time*.34+journey*3.4;
       float phase=pitch*6.28+time*.21;
       float h=sin(5.*u+pace);
-      float a=.9+.08*h-.72*smoothstep(.47,1.1,u);
+      float a=.93+.08*h-.69*smoothstep(.47,1.1,u);
       float slope=sin(6.*u-pace*.7+pitch*.26);
       float spread=(float(line)/13.-.5);
       a+=.16*slope+.065*sin(11.*u+phase*.31+pace);
@@ -97,6 +99,7 @@ function illuminate(hero, reduced) {
       // Return the line to the margins as the reader enters the guide.
       float bank=.5+.47*cos(3.8*u+journey*4.+.45*layer);
       a=mix(a,bank+.19*spread+.075*sin(7.*u+phase+pace),turn);
+      a+=secret*.16*sin(11.*u+phase+time);
       float width=.006+.072*(.5+.5*sin(8.*u+phase+pace));
       float filigree=1.1/screen.y;
       if(layer==1.) {a+=.018; width=filigree;}
@@ -120,7 +123,7 @@ function illuminate(hero, reduced) {
       float phase=along*14.-time*.9+voice*11.;
       float luster=.5+.5*sin(phase);
       float accent=pow(luster,14.);
-      vec3 copper=vec3(1.,.22,.06);
+      vec3 copper=vec3(1.,.64,.22);
       vec3 hue=mix(tint,copper,step(.65,voice));
       float light=.14*falloff*(.15+luster);
       if(depth>.5) light=.23*(.18+luster)+.56*accent;
@@ -129,14 +132,14 @@ function illuminate(hero, reduced) {
       vec3 c=mix(hue,vec3(1.,.83,.48),accent*.73);
       float ink=light*fade*(1.+pulse*.55)*(1.-.68*turn);
       float margin=smoothstep(.16,.62,along);
-      ink*=mix(.23,1.,margin);
+      ink*=mix(.18,.84,margin);
       color=vec4(c*ink,ink);
     }`)
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const u={}
-  for(const k of ['time','journey','turn','screen','pulse','pointer','tint','letters'])
+  for(const k of ['secret','time','journey','turn','screen','pulse','pointer','tint','letters'])
     u[k]=gl.getUniformLocation(program,k)
   gl.uniform1fv(u.letters,score)
   gl.enable(gl.BLEND)
@@ -159,8 +162,9 @@ function illuminate(hero, reduced) {
     mx+=(x-mx)*.14
     my+=(y-my)*.14
     cursor*=.96
-    tint.forEach((v,i)=>tint[i]+=(palettes[theme][i]-v)*.12)
+    tint.forEach((v,i)=>tint[i]+=((secret?[.14,1,.44]:palettes[theme])[i]-v)*.12)
     gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.uniform1f(u.secret,secret?1:0)
     gl.uniform1f(u.time,seconds)
     gl.uniform1f(u.journey,reduced.matches?0:page)
     gl.uniform1f(u.turn,reduced.matches?0:Math.min(1,Math.max(0,top/height)))
@@ -187,6 +191,12 @@ function illuminate(hero, reduced) {
   document.addEventListener('visibilitychange',schedule)
   resize()
   return {
+    surprise(on) {
+      secret=on
+      beat=reduced.matches?3:0
+      if(reduced.matches) tint.splice(0,3,...(secret?[.14,1,.44]:palettes[theme]))
+      schedule()
+    },
     play(on) {
       playing=on && !reduced.matches
       beat=3
@@ -196,7 +206,7 @@ function illuminate(hero, reduced) {
     select(index) {
       theme=index
       beat=reduced.matches?3:0
-      if(reduced.matches) tint.splice(0,3,...palettes[theme])
+      if(reduced.matches && !secret) tint.splice(0,3,...palettes[theme])
       schedule()
     }
   }
