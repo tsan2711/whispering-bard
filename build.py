@@ -15,14 +15,19 @@ def offer(p, prefix, detail=False):
         return f'<a class="cta" href="{p["store"]}">Unity Asset Store ↗</a> <b>{p["price"]} USD</b>'
     label = f'<b>Coming soon · {p["price"]} USD</b>'
     if detail:
-        return label + ' <a href="#features">See what’s inside ↓</a>'
-    return f'<a class="cta" href="{prefix}">Explore {p["name"]} →</a> {label}'
+        target = '#try' if p.get('themes') and p.get('trailer') else '#features'
+        text = 'Try the themes' if target == '#try' else 'See features'
+        return f'<a class="cta" href="{target}">{text} ↓</a> ' + label
+    return f'<a class="cta" href="{prefix}">Explore {p["name"]} ↗</a> {label}'
 
 
 def hero(slug, p, detail=False):
     prefix = '../' if detail else ''
-    title = p['name'] if detail else p['headline'][0] + '<br><em>' + p['headline'][1] + '</em>'
-    tag = p['category'] if detail else p['name'] + '　/　' + p['category']
+    title = p['name']
+    tag = p['category']
+    if not detail and p.get('headline'):
+        title = p['headline'][0] + '<br><em>' + p['headline'][1] + '</em>'
+        tag = p['name'] + '　/　' + tag
     if p.get('themes'):
         images = buttons = ''
         for i, theme in enumerate(p['themes']):
@@ -33,7 +38,18 @@ def hero(slug, p, detail=False):
         <button class="motion" aria-label="Pause theme changes">Ⅱ</button></div>'''
     else:
         visual = f'<img src="{prefix}{p["preview"]}" alt="{p["name"]} preview">'
-    return f'''<section class="hero"><article><small>{tag}</small>
+    if detail and p.get('trailer'):
+        demo = ''
+        if p.get('themes'):
+            demo = f'<section id="try"><h2>One screen, three themes</h2><div class="demo">{visual}</div></section>'
+        return f'''<section class="trailer">
+        <div><small>{tag}</small><h1>{p["name"]}</h1>
+        <p>{p.get("detail", p["description"])}</p>
+        <div class="actions">{offer(p, slug + "/", True)}</div></div>
+        <video controls playsinline preload="none" poster="../{p["share"]}" src="../{p["trailer"]}" aria-label="{p["name"]} silent demo"></video>
+        </section>{demo}'''
+    return f'''<section class="hero">
+    <article><small>{tag}</small>
     <h1>{title}</h1><p>{p["description"]}</p>
     <div class="actions">{offer(p, slug + "/", detail)}</div></article>
     <div class="demo">{visual}</div></section>'''
@@ -60,12 +76,12 @@ def write(path, title, p, body):
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{prefix}media/mark.svg">
-<link rel="stylesheet" href="{prefix}site.css">
-<script defer src="{prefix}ink.js"></script>
-<script defer src="{prefix}themes.js"></script>
+<link rel="stylesheet" href="{prefix}site.css?v=19">
+<script defer src="{prefix}ink.js?v=19"></script>
+<script defer src="{prefix}themes.js?v=19"></script>
 </head><body>
 <header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
-<nav><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
+<nav><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
 <main>{body}
 <section id="contact"><h2>Contact and support</h2>
 <p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
@@ -80,10 +96,8 @@ catalog = ''
 for slug, p in products.items():
     catalog += f'''<div class="row"><a aria-label="Explore {p['name']}" href="{slug}/"><img width="760" height="506" loading="lazy" src="{p['preview']}" alt=""></a>
     <div><small>{p["category"]}</small><h3><a href="{slug}/">{p["name"]} →</a></h3>
-    <b>{"Coming soon" if p["status"] == "coming-soon" else "Available"} · {p["price"]} USD</b></div></div>'''
+    <p>{p["description"]}</p><b>{"Coming soon" if p["status"] == "coming-soon" else "Available"} · {p["price"]} USD</b></div></div>'''
     body = hero(slug, p, True) + '<section id="features"><h2>Inside ' + p['name'] + '</h2>'
-    if p.get('trailer'):
-        body += f'<video controls playsinline preload="none" poster="../{p["share"]}" src="../{p["trailer"]}" aria-label="{p["name"]} silent demo"></video>'
     for heading, copy, *art in p['features']:
         image = f'<img loading="lazy" width="1400" height="787" src="../{art[0]}" alt="{art[1]}">' if art else ''
         body += f'<div class="row">{image}<div><h3>{heading}</h3><p>{copy}</p></div></div>'

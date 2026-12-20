@@ -5,8 +5,48 @@ for (const demo of document.querySelectorAll('.demo')) {
   const choices = controls.querySelectorAll('[aria-pressed]')
   const motion = controls.querySelector('.motion')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  // A short, user-enabled phrase for each theme. No background playback.
+  const music = document.querySelector('.music')
+  const phrases = [[62,69,76], [62,65,69,74], [69,76,81], [62,69,74,76,81]]
+  let audio
+  function pluck(index) {
+    if (music.getAttribute('aria-pressed') !== 'true' || !audio) return
+    phrases[index].forEach((note, i) => {
+      const t = audio.currentTime + i * .12
+      const hz = 440 * Math.pow(2,(note-69)/12)
+      for (const harmonic of [1,2,3]) {
+        const tone = audio.createOscillator()
+        const envelope = audio.createGain()
+        tone.frequency.value = hz * harmonic
+        envelope.gain.setValueAtTime(0, t)
+        envelope.gain.linearRampToValueAtTime(.055/(harmonic**2), t+.009)
+        envelope.gain.exponentialRampToValueAtTime(.0001, t+1.65/harmonic)
+        tone.connect(envelope).connect(audio.destination)
+        tone.start(t)
+        tone.stop(t+1.7)
+      }
+    })
+  }
+  music.hidden = !window.AudioContext
+  music.addEventListener('click', async () => {
+    const on = music.getAttribute('aria-pressed') !== 'true'
+    try {
+      if (on) {
+        audio ??= new AudioContext()
+        await audio.resume()
+      } else {
+        await audio.close()
+        audio = null
+      }
+      music.setAttribute('aria-pressed', String(on))
+      music.querySelector('span').textContent = on ? 'Sound on' : 'Sound off'
+      if (on) pluck(current)
+    } catch {
+      music.hidden = true
+    }
+  })
   let ink
-  try { ink = illuminate(demo.closest('.hero'), reduced) }
+  try { ink = illuminate(demo.closest('section'), reduced) }
   catch (error) { console.warn('Ink unavailable', error) }
   const stage = demo.querySelector('.stage')
   const compare = document.createElement('button')
@@ -14,15 +54,16 @@ for (const demo of document.querySelectorAll('.demo')) {
   compare.setAttribute('aria-label', 'Compare all three themes side by side')
   compare.setAttribute('aria-pressed', 'false')
   compare.title = 'Compare all three themes'
-  compare.textContent = '✧'
-  controls.prepend(compare)
+  compare.textContent = 'Compare'
+  controls.insertBefore(compare, motion)
   let angle = 0
   function spread(on) {
     stage.classList.toggle('comparing', on)
     compare.setAttribute('aria-pressed', String(on))
-    compare.textContent = on ? '✦' : '✧'
+    compare.textContent = on ? 'Close' : 'Compare'
     compare.title = on ? 'Return to the selected theme' : 'Compare all three themes'
     ink?.surprise(on)
+    if (on) pluck(3)
   }
   compare.addEventListener('click', () => {
     play(false)
@@ -33,13 +74,15 @@ for (const demo of document.querySelectorAll('.demo')) {
   })
   let current = 0
   let timer
-  let visible = true
+  let visible = false
+  const trailer = document.querySelector('video')
   let autoplay = !reduced.matches
 
-  function select(index) {
+  function select(index, manual = false) {
     if (stage.classList.contains('comparing')) spread(false)
     if (index !== current) angle += (index-current+3)%3 === 1 ? 120 : -120
     stage.style.setProperty('--angle', angle+'deg')
+    if (manual) pluck(index)
     current = index
     ink?.select(index)
     pictures.forEach((picture, i) => {
@@ -50,8 +93,9 @@ for (const demo of document.querySelectorAll('.demo')) {
 
   function sync() {
     clearInterval(timer)
-    const playing = autoplay && visible && !document.hidden
-    if (playing) timer = setInterval(() => select((current + 1) % choices.length), 5600)
+    const playing = autoplay && visible && !document.hidden && (!trailer || trailer.paused)
+    if (motion.dataset.playing !== String(playing)) ink?.play(playing)
+    if (playing) timer = setInterval(() => select((current + 1) % choices.length), 7200)
     motion.dataset.playing = String(playing)
     motion.textContent = autoplay ? 'Ⅱ' : '▶'
     motion.setAttribute('aria-label', autoplay ? 'Pause animation and theme changes' : 'Play animation and theme changes')
@@ -60,13 +104,12 @@ for (const demo of document.querySelectorAll('.demo')) {
   function play(enabled) {
     if (enabled && stage.classList.contains('comparing')) spread(false)
     autoplay = enabled
-    ink?.play(enabled)
     sync()
   }
 
   choices.forEach((button, index) => button.addEventListener('click', () => {
     play(false)
-    select(index)
+    select(index, true)
   }))
   pictures.forEach((image, index) => image.addEventListener('click', () => {
     if (performance.now() < ignoreUntil) return
@@ -95,6 +138,8 @@ for (const demo of document.querySelectorAll('.demo')) {
     sync()
   }).observe(demo)
   document.addEventListener('visibilitychange', sync)
+  trailer?.addEventListener('play', sync)
+  trailer?.addEventListener('pause', sync)
   play(autoplay)
   controls.hidden = false
 }
