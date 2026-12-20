@@ -21,8 +21,8 @@ def offer(p, prefix, detail=False):
 
 def hero(slug, p, detail=False):
     prefix = '../' if detail else ''
-    title = p['name'] if detail else p['headline'][0] + '<br><em>' + p['headline'][1] + '</em>'
-    tag = p['category'] if detail else p['name'] + '　/　' + p['category']
+    title = p['name'] if detail else 'Whispering<br><em>Bard</em>'
+    tag = p['category'] if detail else 'Unity assets'
     if p.get('themes'):
         images = buttons = ''
         for i, theme in enumerate(p['themes']):
@@ -34,9 +34,9 @@ def hero(slug, p, detail=False):
     else:
         visual = f'<img src="{prefix}{p["preview"]}" alt="{p["name"]} preview">'
     return f'''<section class="hero"><article><small>{tag}</small>
-    <h1>{title}</h1><p>{p["description"]}</p>
+    <h1>{title}</h1><p>{"" if detail else "<strong>" + p["name"] + "</strong>　"}{p["description"]}</p>
     <div class="actions">{offer(p, slug + "/", detail)}</div></article>
-    <div class="demo">{visual}</div></section>'''
+    <div class="demo"><div class="disc" aria-hidden="true"></div>{visual}</div></section>'''
 
 
 def write(path, title, p, body):
@@ -64,9 +64,9 @@ def write(path, title, p, body):
 <script defer src="{prefix}ink.js"></script>
 <script defer src="{prefix}themes.js"></script>
 </head><body>
-<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
+<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt=""><span>Whispering Bard</span></a>
 <nav><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
-<main>{body}
+<main><div class="sky" aria-hidden="true"></div>{body}
 <section id="contact"><h2>Contact and support</h2>
 <p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
 <a href="{prefix}ui-look/#guide">UI Look setup and FAQ ↑</a></section></main>
@@ -78,7 +78,7 @@ Unity is a trademark of Unity Technologies. Whispering Bard and UI Look are not 
 
 catalog = ''
 for slug, p in products.items():
-    catalog += f'''<div class="row"><a aria-label="Explore {p['name']}" href="{slug}/"><img loading="lazy" src="{p['preview']}" alt=""></a>
+    catalog += f'''<div class="row"><a aria-label="Explore {p['name']}" href="{slug}/"><img width="760" height="506" loading="lazy" src="{p['preview']}" alt=""></a>
     <div><small>{p["category"]}</small><h3><a href="{slug}/">{p["name"]} →</a></h3>
     <b>{"Coming soon" if p["status"] == "coming-soon" else "Available"} · {p["price"]} USD</b></div></div>'''
     body = hero(slug, p, True) + '<section id="features"><h2>Inside ' + p['name'] + '</h2>'
