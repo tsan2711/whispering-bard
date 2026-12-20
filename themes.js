@@ -46,9 +46,9 @@ for (const demo of document.querySelectorAll('.demo')) {
       music.hidden = true
     }
   })
-  // Sweep a phrase across the sky from the crescent. Works without WebGL.
-  const moon = document.querySelector('.moon')
-  moon.hidden = false
+  // Sweep a phrase across the sky from the kite. Works without WebGL.
+  const kite = document.querySelector('.kite')
+  kite.hidden = false
   let lastWish = -Infinity
   function starlight(count, target) {
     const box = target.getBoundingClientRect()
@@ -60,34 +60,31 @@ for (const demo of document.querySelectorAll('.demo')) {
       const radius = .45 + (i%7)*.025
       const dx = radius * box.width * Math.cos(theta)
       const dy = radius * box.height * Math.sin(theta)
-      const fromMoon = target === moon
-      const x = box.left + box.width/2 + (fromMoon ? 0 : dx)
-      const y = box.top + box.height/2 + (fromMoon ? 0 : dy)
+      const fromKite = target === kite
+      const x = box.left + box.width/2 + (fromKite ? 0 : dx)
+      const y = box.top + box.height/2 + (fromKite ? 0 : dy)
       star.style.left = x+'px'
       star.style.top = y+'px'
       document.body.append(star)
-      const endX = fromMoon ? Math.cos(theta)*innerWidth*.46 : dx*.33
-      const endY = fromMoon ? (.3+.5*(i%8)/8)*innerHeight : dy*.38
+      const endX = fromKite ? Math.cos(theta)*innerWidth*.46 : dx*.33
+      const endY = fromKite ? (.3+.5*(i%8)/8)*innerHeight : dy*.38
       const frames = reduced.matches ? [{opacity:1},{opacity:0}] : [
         {opacity:0,transform:'scale(.1)'},
         {opacity:1,transform:'translate('+endX*.36+'px,'+endY*.15+'px) scale('+(i%4===0?1:.5)+') rotate(30deg)',offset:.32},
         {opacity:0,transform:'translate('+endX+'px,'+endY+'px) scale(.1) rotate(120deg)'}
       ]
-      const flight = star.animate(frames, { duration: reduced.matches?280:fromMoon?1850:950,delay:reduced.matches?0:i*22,easing:'ease-out' })
+      const flight = star.animate(frames, { duration: reduced.matches?280:fromKite?1850:950,delay:reduced.matches?0:i*22,easing:'ease-out' })
       flight.onfinish = () => star.remove()
     }
   }
-  moon.addEventListener('click', () => {
+  kite.addEventListener('click', () => {
     if (performance.now()-lastWish<2200) return
     lastWish=performance.now()
     pluck(4)
     if(reduced.matches) {
-      moon.animate([{opacity:1},{opacity:0}],{duration:550})
-    } else starlight(36,moon)
+      kite.animate([{opacity:1},{opacity:0}],{duration:550})
+    } else starlight(36,kite)
   })
-  let ink
-  try { ink = illuminate(demo.closest('section'), reduced) }
-  catch (error) { console.warn('Ink unavailable', error) }
   const stage = demo.querySelector('.stage')
   const compare = document.createElement('button')
   compare.className = 'compare'
@@ -102,33 +99,33 @@ for (const demo of document.querySelectorAll('.demo')) {
     compare.setAttribute('aria-pressed', String(on))
     compare.textContent = on ? 'Close' : 'Compare'
     compare.title = on ? 'Return to the selected theme' : 'Compare all three themes'
-    ink?.surprise(on)
     if (on) {
       pluck(3)
       if (!reduced.matches) starlight(15, stage)
     }
   }
   compare.addEventListener('click', () => {
-    play(false)
     spread(!stage.classList.contains('comparing'))
+    sync()
   })
   demo.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && stage.classList.contains('comparing')) spread(false)
+    if (event.key === 'Escape' && stage.classList.contains('comparing')) { spread(false); sync() }
   })
   let current = 0
   let timer
   let visible = false
   const trailer = document.querySelector('video')
   let autoplay = !reduced.matches
+  let chosen = false
 
   function select(index, manual = false) {
     if (stage.classList.contains('comparing')) spread(false)
+    if (index !== current) stage.classList.add("changed")
     if (index !== current) angle += (index-current+3)%3 === 1 ? 120 : -120
     stage.style.setProperty('--angle', angle+'deg')
     if (manual) pluck(index)
     if (!reduced.matches) starlight(10, stage)
     current = index
-    ink?.select(index)
     pictures.forEach((picture, i) => {
       picture.dataset.slot = (i - index + pictures.length) % pictures.length
       choices[i].setAttribute('aria-pressed', String(i === index))
@@ -137,23 +134,25 @@ for (const demo of document.querySelectorAll('.demo')) {
 
   function sync() {
     clearInterval(timer)
-    const playing = autoplay && visible && !document.hidden && (!trailer || trailer.paused)
-    if (motion.dataset.playing !== String(playing)) ink?.play(playing)
+    const playing = !chosen && !stage.classList.contains("comparing") && autoplay && visible && !document.hidden && (!trailer || trailer.paused)
     if (playing) timer = setInterval(() => select((current + 1) % choices.length), 8200)
     motion.dataset.playing = String(playing)
+    motion.dataset.paused = String(!autoplay)
     motion.textContent = autoplay ? 'Ⅱ' : '▶'
     motion.setAttribute('aria-label', autoplay ? 'Pause animation and theme changes' : 'Play animation and theme changes')
   }
 
   function play(enabled) {
     if (enabled && stage.classList.contains('comparing')) spread(false)
+    if (enabled) chosen = false
     autoplay = enabled
     sync()
   }
 
   choices.forEach((button, index) => button.addEventListener('click', () => {
-    play(false)
+    chosen = true
     select(index, true)
+    sync()
   }))
   pictures.forEach((image, index) => image.addEventListener('click', () => {
     if (performance.now() < ignoreUntil) return

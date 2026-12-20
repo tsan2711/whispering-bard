@@ -75,17 +75,17 @@ def write(path, title, p, body):
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{prefix}media/mark.svg">
-<link rel="stylesheet" href="{prefix}site.css?v=24">
-<script defer src="{prefix}ink.js?v=24"></script>
-<script defer src="{prefix}themes.js?v=24"></script>
+<link rel="stylesheet" href="{prefix}site.css?v=33">
+<script defer src="{prefix}ink.js?v=33"></script>
+<script defer src="{prefix}themes.js?v=33"></script>
 </head><body>
 <header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
 <nav><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
-<main><button class="moon" aria-label="Call down the stars" title="Call down the stars" hidden></button>{body}
+<main><button class="kite" aria-label="Send the kite soaring" title="Send the kite soaring" hidden></button>{body}
 <section id="contact"><h2>Contact and support</h2>
 <p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
 <a href="{prefix}ui-look/#guide">UI Look setup and FAQ ↑</a></section></main>
-<footer>UI Look icons, avatars and background scenery were generated with AI. The moonlit illustrations on this site were also generated with AI.<br>
+<footer>UI Look icons, avatars and background scenery were generated with AI. The paper landscape illustrations on this site were also generated with AI.<br>
 Unity is a trademark of Unity Technologies. Whispering Bard and UI Look are not affiliated with Unity Technologies.</footer>
 </body></html>
 ''')
