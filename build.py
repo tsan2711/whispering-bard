@@ -1,0 +1,103 @@
+"""Run python3 build.py after editing _products/*.json. Only trusted local HTML in copy."""
+import json
+from html import escape
+from pathlib import Path
+
+root = Path(__file__).resolve().parent
+base = 'https://tsan2711.github.io/whispering-bard/'
+products = {f.stem: json.loads(f.read_text()) for f in sorted((root / '_products').glob('*.json'))}
+urls = []
+
+
+def offer(p, prefix, detail=False):
+    live = {'coming-soon': False, 'live': True}[p['status']]
+    if live:
+        return f'<a class="cta" href="{p["store"]}">Unity Asset Store ↗</a> <b>{p["price"]} USD</b>'
+    label = f'<b>Coming soon · {p["price"]} USD</b>'
+    if detail:
+        return label + ' <a href="#features">See what’s inside ↓</a>'
+    return f'<a class="cta" href="{prefix}">Explore {p["name"]} →</a> {label}'
+
+
+def hero(slug, p, detail=False):
+    prefix = '../' if detail else ''
+    title = p['name'] if detail else '<br>'.join(p['headline'])
+    tag = p['category'] if detail else p['name'] + '　/　' + p['category']
+    if p.get('themes'):
+        images = buttons = ''
+        for i, theme in enumerate(p['themes']):
+            images += f'<img data-slot="{i}" src="{prefix}media/{theme.lower()}.webp" alt="Level complete in {theme}">'
+            buttons += f'<button aria-pressed="{str(i == 0).lower()}">{theme}</button>'
+        visual = f'''<div class="stage">{images}</div>
+        <div class="controls" role="group" aria-label="Change theme" hidden>{buttons}
+        <button class="motion" aria-label="Pause theme changes">Ⅱ</button></div>'''
+    else:
+        visual = f'<img src="{prefix}{p["preview"]}" alt="{p["name"]} preview">'
+    return f'''<section class="hero"><article><small>✦　{tag}</small>
+    <h1>{title}</h1><p>{p["description"]}</p>
+    <div class="actions">{offer(p, slug + "/", detail)}</div></article>
+    <div class="demo">{visual}</div></section>'''
+
+
+def write(path, title, p, body):
+    url = base + path
+    urls.append(url)
+    prefix = '../' if path else './'
+    folder = root / path
+    folder.mkdir(exist_ok=True)
+    desc = escape(p['description'])
+    (folder / 'index.html').write_text(f'''<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+<link rel="canonical" href="{url}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:image" content="{base}{p["share"]}">
+<meta property="og:url" content="{url}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{prefix}media/bard.png">
+<link rel="stylesheet" href="{prefix}site.css">
+<script defer src="{prefix}themes.js"></script>
+</head><body>
+<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/bard.png" alt="">Whispering Bard</a>
+<nav><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
+<main>{body}
+<section id="contact"><h2>Contact and support</h2>
+<p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
+<a href="{prefix}ui-look/#guide">UI Look setup and FAQ ↑</a></section></main>
+<footer>UI Look icons, avatars and background scenery were generated with AI.<br>
+Unity is a trademark of Unity Technologies. Whispering Bard and UI Look are not affiliated with Unity Technologies.</footer>
+</body></html>
+''')
+
+
+catalog = ''
+for slug, p in products.items():
+    catalog += f'''<div class="row"><a aria-label="Explore {p['name']}" href="{slug}/"><img loading="lazy" src="{p['preview']}" alt=""></a>
+    <div><small>{p["category"]}</small><h3><a href="{slug}/">{p["name"]} →</a></h3>
+    <b>{"Coming soon" if p["status"] == "coming-soon" else "Available"} · {p["price"]} USD</b></div></div>'''
+    body = hero(slug, p, True) + '<section id="features"><h2>Inside ' + p['name'] + '</h2>'
+    if p.get('trailer'):
+        body += f'<video controls playsinline preload="none" poster="../{p["share"]}" src="../{p["trailer"]}" aria-label="{p["name"]} silent demo"></video>'
+    for heading, copy, *art in p['features']:
+        image = f'<img loading="lazy" width="1400" height="787" src="../{art[0]}" alt="{art[1]}">' if art else ''
+        body += f'<div class="row">{image}<div><h3>{heading}</h3><p>{copy}</p></div></div>'
+    body += '</section><section><h2>Compatibility</h2><dl>'
+    for key, value in p['compatibility']:
+        body += f'<dt>{key}</dt><dd>{value}</dd>'
+    body += '</dl></section><section id="guide"><h2>First five minutes</h2><ol>'
+    body += ''.join(f'<li>{step}</li>' for step in p['guide'])
+    body += f'</ol>{p["manual"]}</section><section><h2>Common questions</h2>'
+    for q, a in p['faq']:
+        body += f'<details><summary>{q}</summary><p>{a}</p></details>'
+    write(slug + '/', f'{p["name"]} for {p["category"]} | Whispering Bard', p, body + '</section>')
+
+featured = products['ui-look']
+write('', 'Whispering Bard | Unity assets for game developers', featured,
+      hero('ui-look', featured) + '<section id="assets"><h2>Unity assets</h2>' + catalog + '</section>')
+(root / 'sitemap.xml').write_text('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+                                  ''.join(f'<url><loc>{url}</loc></url>\n' for url in urls) + '</urlset>\n')

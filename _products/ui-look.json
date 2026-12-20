@@ -1,0 +1,39 @@
+{
+  "name": "UI Look",
+  "status": "coming-soon",
+  "price": "$9.99",
+  "store": "https://assetstore.unity.com/packages/package/448412",
+  "category": "Unity uGUI",
+  "headline": ["One screen.", "Three looks."],
+  "description": "Start with nine editable Unity uGUI screens. Switch themes at runtime with one line of C#.",
+  "share": "media/share.jpg",
+  "preview": "media/intro.webp",
+  "themes": ["Casual", "Gold", "Neon"],
+  "trailer": "media/ui-look.mp4",
+  "features": [
+    ["Start with the shop screen", "Open the demo scene and click through Home, Level Select, Level Complete, Daily Reward, Shop, Settings, Leaderboard, Out of Lives and a sheet of button states.", "media/screens.webp", "Eight portrait screens from the demo scene"],
+    ["Change every green button at once", "Edit fill, outline, bevel, gloss, shadow and glow in the Inspector. Each theme has 78 widget skins. Switching themes replaces the visuals under each widget and keeps your scripts attached.", "media/widgets.webp", "Buttons, sliders, toggles and slots in three styles"],
+    ["Draw with values", "Adjust 14 shapes, from ribbons to stars, or save a shape as a PNG. Give TextMesh Pro labels matching outlines and shadows."],
+    ["Make every coin count", "Use 26 Particle System prefabs for coin flights, confetti, chest reveals and more. The coin flight splits rewards into exact shares so 250 coins arrive as 250."]
+  ],
+  "compatibility": [
+    ["Requires", "Unity 2022.3 or newer, uGUI and TextMesh Pro with TMP Essential Resources."],
+    ["Tested", "Unity 2022.3 in a macOS player with Built-in and URP 14."],
+    ["Untested", "HDRP, WebGL, phones and Unity 6."],
+    ["Included", "Full C# source and an English guide. UI Toolkit is not supported."]
+  ],
+  "guide": [
+    "Import the pack. If a window asks for the TextMesh Pro resources, choose <b>Import now</b>.",
+    "Open <code>UILook/Demo/UI Look Demo</code> and press Play.",
+    "In your own scene choose <code>GameObject &gt; UI Look &gt; Button</code>.",
+    "Select the button and pick another <b>Key</b> in <b>Look Widget</b>."
+  ],
+  "manual": "The full guide is <code>README.md</code> inside the pack.",
+  "faq": [
+    ["Why are my text fields empty?", "The TextMesh Pro resources are missing. Run <code>Tools &gt; UI Look &gt; Import TextMesh Pro resources</code>."],
+    ["Why don’t my effects show up?", "Particle effects need a canvas in Screen Space - Camera mode."],
+    ["Which Unity versions can I use?", "Unity 2022.3 or newer. Tested on 2022.3 with the Built-in pipeline and URP 14 in a macOS player."],
+    ["Can I use a landscape layout?", "The samples are portrait. For landscape, arrange the widgets yourself."],
+    ["Can I change the artwork and fonts?", "Swap icons, avatars and home scenery in the theme. The included fonts cover basic Latin. For other languages, supply your own TextMesh Pro font asset."]
+  ]
+}
