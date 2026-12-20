@@ -18,16 +18,15 @@ def offer(p, prefix, detail=False):
         target = '#try' if p.get('themes') and p.get('trailer') else '#features'
         text = 'Try the themes' if target == '#try' else 'See features'
         return f'<a class="cta" href="{target}">{text} ↓</a> ' + label
-    return f'<a class="cta" href="{prefix}">Explore {p["name"]} ↗</a> {label}'
+    return f'<a class="cta" href="{prefix}">Explore {p["name"]} →</a> {label}'
 
 
 def hero(slug, p, detail=False):
     prefix = '../' if detail else ''
     title = p['name']
     tag = p['category']
-    if not detail and p.get('headline'):
-        title = p['headline'][0] + '<br><em>' + p['headline'][1] + '</em>'
-        tag = p['name'] + '　/　' + tag
+    if not detail and p.get('act'):
+        tag = p['act'] + '　·　' + tag
     if p.get('themes'):
         images = buttons = ''
         for i, theme in enumerate(p['themes']):
@@ -76,17 +75,17 @@ def write(path, title, p, body):
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{prefix}media/mark.svg">
-<link rel="stylesheet" href="{prefix}site.css?v=19">
-<script defer src="{prefix}ink.js?v=19"></script>
-<script defer src="{prefix}themes.js?v=19"></script>
+<link rel="stylesheet" href="{prefix}site.css?v=24">
+<script defer src="{prefix}ink.js?v=24"></script>
+<script defer src="{prefix}themes.js?v=24"></script>
 </head><body>
 <header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
 <nav><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="{prefix}#assets">Assets</a><a href="#contact">Support</a></nav></header>
-<main>{body}
+<main><button class="moon" aria-label="Call down the stars" title="Call down the stars" hidden></button>{body}
 <section id="contact"><h2>Contact and support</h2>
 <p>Use the customer support email on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
 <a href="{prefix}ui-look/#guide">UI Look setup and FAQ ↑</a></section></main>
-<footer>UI Look icons, avatars and background scenery were generated with AI.<br>
+<footer>UI Look icons, avatars and background scenery were generated with AI. The moonlit illustrations on this site were also generated with AI.<br>
 Unity is a trademark of Unity Technologies. Whispering Bard and UI Look are not affiliated with Unity Technologies.</footer>
 </body></html>
 ''')

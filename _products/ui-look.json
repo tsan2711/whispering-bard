@@ -4,7 +4,7 @@
   "price": "$9.99",
   "store": "https://assetstore.unity.com/packages/package/448412",
   "category": "Unity uGUI",
-  "headline": ["One screen.", "Three looks."],
+  "act": "Overture",
   "description": "Start with nine editable Unity uGUI screens. Switch between three themes with one line of C#.",
   "detail": "Change a button’s fill, outline or glow in the Inspector. Switch themes and your scripts stay attached.",
   "share": "media/share.jpg",

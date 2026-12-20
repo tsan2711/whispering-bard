@@ -8,6 +8,7 @@ for (const demo of document.querySelectorAll('.demo')) {
   // A short, user-enabled phrase for each theme. No background playback.
   const music = document.querySelector('.music')
   const phrases = [[62,69,76], [62,65,69,74], [69,76,81], [62,69,74,76,81]]
+  phrases.push([74,81,86,85,81,76,78,81,74])
   let audio
   function pluck(index) {
     if (music.getAttribute('aria-pressed') !== 'true' || !audio) return
@@ -45,6 +46,45 @@ for (const demo of document.querySelectorAll('.demo')) {
       music.hidden = true
     }
   })
+  // Sweep a phrase across the sky from the crescent. Works without WebGL.
+  const moon = document.querySelector('.moon')
+  moon.hidden = false
+  let lastWish = -Infinity
+  function starlight(count, target) {
+    const box = target.getBoundingClientRect()
+    for (let i=0; i<count; i++) {
+      const star = document.createElement('i')
+      star.className = 'glint'
+      star.setAttribute('aria-hidden','true')
+      const theta = i*2.39996
+      const radius = .45 + (i%7)*.025
+      const dx = radius * box.width * Math.cos(theta)
+      const dy = radius * box.height * Math.sin(theta)
+      const fromMoon = target === moon
+      const x = box.left + box.width/2 + (fromMoon ? 0 : dx)
+      const y = box.top + box.height/2 + (fromMoon ? 0 : dy)
+      star.style.left = x+'px'
+      star.style.top = y+'px'
+      document.body.append(star)
+      const endX = fromMoon ? Math.cos(theta)*innerWidth*.46 : dx*.33
+      const endY = fromMoon ? (.3+.5*(i%8)/8)*innerHeight : dy*.38
+      const frames = reduced.matches ? [{opacity:1},{opacity:0}] : [
+        {opacity:0,transform:'scale(.1)'},
+        {opacity:1,transform:'translate('+endX*.36+'px,'+endY*.15+'px) scale('+(i%4===0?1:.5)+') rotate(30deg)',offset:.32},
+        {opacity:0,transform:'translate('+endX+'px,'+endY+'px) scale(.1) rotate(120deg)'}
+      ]
+      const flight = star.animate(frames, { duration: reduced.matches?280:fromMoon?1850:950,delay:reduced.matches?0:i*22,easing:'ease-out' })
+      flight.onfinish = () => star.remove()
+    }
+  }
+  moon.addEventListener('click', () => {
+    if (performance.now()-lastWish<2200) return
+    lastWish=performance.now()
+    pluck(4)
+    if(reduced.matches) {
+      moon.animate([{opacity:1},{opacity:0}],{duration:550})
+    } else starlight(36,moon)
+  })
   let ink
   try { ink = illuminate(demo.closest('section'), reduced) }
   catch (error) { console.warn('Ink unavailable', error) }
@@ -63,7 +103,10 @@ for (const demo of document.querySelectorAll('.demo')) {
     compare.textContent = on ? 'Close' : 'Compare'
     compare.title = on ? 'Return to the selected theme' : 'Compare all three themes'
     ink?.surprise(on)
-    if (on) pluck(3)
+    if (on) {
+      pluck(3)
+      if (!reduced.matches) starlight(15, stage)
+    }
   }
   compare.addEventListener('click', () => {
     play(false)
@@ -83,6 +126,7 @@ for (const demo of document.querySelectorAll('.demo')) {
     if (index !== current) angle += (index-current+3)%3 === 1 ? 120 : -120
     stage.style.setProperty('--angle', angle+'deg')
     if (manual) pluck(index)
+    if (!reduced.matches) starlight(10, stage)
     current = index
     ink?.select(index)
     pictures.forEach((picture, i) => {
@@ -95,7 +139,7 @@ for (const demo of document.querySelectorAll('.demo')) {
     clearInterval(timer)
     const playing = autoplay && visible && !document.hidden && (!trailer || trailer.paused)
     if (motion.dataset.playing !== String(playing)) ink?.play(playing)
-    if (playing) timer = setInterval(() => select((current + 1) % choices.length), 7200)
+    if (playing) timer = setInterval(() => select((current + 1) % choices.length), 8200)
     motion.dataset.playing = String(playing)
     motion.textContent = autoplay ? 'Ⅱ' : '▶'
     motion.setAttribute('aria-label', autoplay ? 'Pause animation and theme changes' : 'Play animation and theme changes')
