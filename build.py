@@ -165,9 +165,9 @@ def write(path, title, p, body):
 <meta name="twitter:image" content="{base}{p['share']}">
 <script type="application/ld+json">{structured}</script>
 <link rel="icon" href="{prefix}media/mark.svg">
-<link rel="stylesheet" href="{prefix}site.css?v=62">
-<script defer src="{prefix}ink.js?v=62"></script>
-<script defer src="{prefix}themes.js?v=62"></script>
+<link rel="stylesheet" href="{prefix}site.css?v=63">
+<script defer src="{prefix}ink.js?v=63"></script>
+<script defer src="{prefix}themes.js?v=63"></script>
 </head><body style="--base-accent:{p.get('accent','var(--deep)') if path else 'var(--deep)'}">
 <a href="#content" class="skip">Skip to content</a>
 <header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>

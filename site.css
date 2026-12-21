@@ -418,3 +418,8 @@ footer{padding-bottom:44px}
 @media(max-width:740px){.compare-bar{font-size:16px}.compare-bar button{font-size:16px!important}}
 #skies .compare-bar button{padding:0 12px;border:1px solid var(--hair);border-radius:18px 4px;font-style:normal;text-decoration:none}
 #skies .compare-bar button:hover{border-color:currentColor}
+
+.product .gallery a{position:relative;isolation:isolate}
+.gallery img.incoming{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;outline:none}
+.exposure .pinned{z-index:1}
+.exposure:has(.pinned):after{z-index:2}

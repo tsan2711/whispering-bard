@@ -157,7 +157,7 @@ for (const demo of document.querySelectorAll('.demo')) {
 
 // Load the selected Unity capture on demand, keeping the previous one while it loads.
 for (const gallery of document.querySelectorAll('.gallery')) {
-  const image = gallery.querySelector('img')
+  let image = gallery.querySelector('img')
   const caption = gallery.querySelector('.caption')
   const buttons = [...gallery.querySelectorAll('.presets button')]
   const scenes = [...gallery.querySelectorAll('.locations button')]
@@ -186,12 +186,13 @@ for (const gallery of document.querySelectorAll('.gallery')) {
     }
     divider.oninput = slide
     toggle.onclick = () => {
+      transition?.finish()
       if (pinned) {
         pinned.remove()
         pinned = null
       } else {
-        exposure.querySelectorAll('.wash').forEach(node=>node.remove())
         pinned = image.cloneNode()
+        pinned.loading = 'eager'
         pinned.alt = ''
         pinned.className = 'pinned'
         pinnedName = currentName
@@ -209,33 +210,59 @@ for (const gallery of document.querySelectorAll('.gallery')) {
       if (e.key==='Escape' && pinned) { toggle.click(); toggle.focus() }
     })
   }
-  let revision = 0
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  let revision = 0, transition = null
+  let settled = Promise.resolve()
+  const still = () => reduced.matches || document.hidden || document.body.classList.contains('paused')
+  function respectMotion() {
+    if (still()) transition?.finish()
+  }
+  document.addEventListener('visibilitychange', respectMotion)
+  reduced.addEventListener('change', respectMotion)
+
+  // Keep the actual decoded frame. Never swap src under a lazy clone.
+  // One blend may run, and only the latest request can start the next.
   async function select(button) {
     const id = ++revision
-    const frame = new Image()
     active = button
+    const frame = new Image(1280,720)
     frame.src = scene ? scene.dataset.folder + '/' + button.dataset.src.split('/').pop() : button.dataset.src
+    if (transition && transition.playbackRate === 1) transition.updatePlaybackRate(2)
     try { await frame.decode() }
     catch {
-      if (id === revision) caption.textContent = 'Could not load this sky. Try again.'
+      if (id === revision) caption.textContent = 'Could not load this view. Try again.'
       return
     }
+    if (id !== revision) return
+    await settled
     if (id !== revision) return
     if (scene) {
       gallery.dataset.scene = scene.textContent
       for (const key of scenes) key.setAttribute('aria-pressed',String(key===scene))
     }
-    if (!pinned && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('paused')) {
-      const wash=image.cloneNode()
-      const parent=image.parentElement
-      parent.style.position='relative'
-      wash.alt=''
-      wash.className='wash'
-      Object.assign(wash.style,{position:'absolute',top:image.offsetTop+'px',left:image.offsetLeft+'px',width:image.offsetWidth+'px',pointerEvents:'none'})
-      parent.append(wash)
-      wash.animate([{opacity:1},{opacity:0}],{duration:480,easing:'ease-out'}).finished.then(()=>wash.remove())
+    frame.alt = gallery.dataset.scene + ' in ' + button.textContent
+    if (frame.src !== image.src) {
+      const previous = image
+      if (still() || !frame.animate) {
+        previous.replaceWith(frame)
+      } else {
+        // The opaque outgoing layer stays in flow until the new one fully covers it.
+        frame.className = 'incoming'
+        frame.setAttribute('aria-hidden','true')
+        previous.after(frame)
+        transition = frame.animate([{opacity:0},{opacity:1}], {
+          duration:560, easing:'cubic-bezier(.36,0,.24,1)'
+        })
+        const commit = () => {
+          previous.remove()
+          frame.classList.remove('incoming')
+          frame.removeAttribute('aria-hidden')
+          transition = null
+        }
+        settled = transition.finished.then(commit,commit)
+      }
+      image = frame
     }
-    image.src = frame.src
     currentName = button.textContent
     label()
     gallery.dispatchEvent(new CustomEvent('themechange',{bubbles:true,detail:buttons.indexOf(button)%3}))
