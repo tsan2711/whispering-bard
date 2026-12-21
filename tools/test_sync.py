@@ -40,6 +40,16 @@ def exercise(folder):
     assert Image.open(site/'.local'/p['thumbnail']).width==680 and Image.open(site/'.local'/p['share']).size==(1200,630)
     p.update(description='Manual edit',store='https://assetstore.unity.com/packages/package/999999999')
     draft.write_text(json.dumps(p))
+    before=snapshot()
+    subprocess.run([sys.executable,'-c', '''import sys
+sys.path.insert(0,'tools')
+from draft import draft_site
+with draft_site("sample") as (tree,route):
+    assert route=="sample/"
+    assert "Manual edit" in (tree/route/"index.html").read_text()
+    assert "999999999" not in (tree/route/"index.html").read_text()
+'''],cwd=site,check=True)
+    assert before==snapshot()
     run('set','sample','--status','coming-soon','--confirm')
     run('build')
     page=site/'sample/index.html'

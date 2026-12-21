@@ -163,9 +163,52 @@ for (const gallery of document.querySelectorAll('.gallery')) {
   const scenes = [...gallery.querySelectorAll('.locations button')]
   let scene = scenes[0], active = buttons[0]
   scenes.forEach(key => key.onclick = () => {
+    if (pinned) bar.querySelector('button').click()
     scene = key
     select(active)
   })
+  const exposure = gallery.querySelector('.exposure')
+  const bar = gallery.querySelector('.compare-bar')
+  const divider = exposure?.querySelector('input')
+  let pinned, pinnedName, currentName = active.textContent
+  const label = () => {
+    if (!bar) return
+    bar.querySelector('span').textContent = pinned ? pinnedName + '  /  ' + currentName : currentName
+    if (pinned) divider.setAttribute('aria-valuetext', pinnedName+' '+divider.value+'%, '+currentName+' '+(100-divider.value)+'%')
+  }
+  if (bar) {
+    bar.hidden = false
+    label()
+    const toggle = bar.querySelector('button')
+    function slide() {
+      exposure.style.setProperty('--split', divider.value+'%')
+      label()
+    }
+    divider.oninput = slide
+    toggle.onclick = () => {
+      if (pinned) {
+        pinned.remove()
+        pinned = null
+      } else {
+        exposure.querySelectorAll('.wash').forEach(node=>node.remove())
+        pinned = image.cloneNode()
+        pinned.alt = ''
+        pinned.className = 'pinned'
+        pinnedName = currentName
+        exposure.append(pinned)
+        divider.value = 50
+        slide()
+        select(active === buttons[0] ? buttons[Number(bar.dataset.alternate)] : buttons[0])
+      }
+      divider.hidden = !pinned
+      toggle.textContent = pinned ? 'Close comparison' : 'Compare'
+      toggle.setAttribute('aria-pressed',String(!!pinned))
+      label()
+    }
+    gallery.addEventListener('keydown', e => {
+      if (e.key==='Escape' && pinned) { toggle.click(); toggle.focus() }
+    })
+  }
   let revision = 0
   async function select(button) {
     const id = ++revision
@@ -182,16 +225,19 @@ for (const gallery of document.querySelectorAll('.gallery')) {
       gallery.dataset.scene = scene.textContent
       for (const key of scenes) key.setAttribute('aria-pressed',String(key===scene))
     }
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('paused')) {
+    if (!pinned && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('paused')) {
       const wash=image.cloneNode()
       const parent=image.parentElement
       parent.style.position='relative'
       wash.alt=''
+      wash.className='wash'
       Object.assign(wash.style,{position:'absolute',top:image.offsetTop+'px',left:image.offsetLeft+'px',width:image.offsetWidth+'px',pointerEvents:'none'})
       parent.append(wash)
       wash.animate([{opacity:1},{opacity:0}],{duration:480,easing:'ease-out'}).finished.then(()=>wash.remove())
     }
     image.src = frame.src
+    currentName = button.textContent
+    label()
     gallery.dispatchEvent(new CustomEvent('themechange',{bubbles:true,detail:buttons.indexOf(button)%3}))
     image.alt = gallery.dataset.scene + ' in ' + button.textContent
     caption.textContent = gallery.dataset.scene + ' · ' + button.textContent

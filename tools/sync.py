@@ -14,6 +14,9 @@ def save(path,value):
     if before==text: return
     if not path.is_relative_to(LOCAL):
         print(''.join(difflib.unified_diff(before.splitlines(True),text.splitlines(True),'previous',path.name)))
+    elif path.parent.name=='drafts':
+        old=json.loads(before or '{}')
+        print('Draft changes:',', '.join(k for k in sorted(set(old)|set(value)) if old.get(k)!=value.get(k)))
     else: print('local:',path.name)
     if not args.dry_run:
         path.parent.mkdir(exist_ok=True,parents=True)
@@ -65,7 +68,9 @@ def inspect_source(src,mapping):
         require(field in ('version','name','description','category','genre','price'),'Invalid field')
         f=source_file(src,rule['file'])
         require(f.name.lower() in ('listing.md','readme.md','qa.md','metadata.json','itch-page.md'),'Unsupported document')
-        fields[field]=re.search(rule['pattern'],f.read_text(),re.M).group(1)
+        match=re.search(rule['pattern'],f.read_text(),re.M)
+        require(match and match.lastindex,'Mapping needs a matching capture group')
+        fields[field]=match.group(1)
     return fields
 
 def convert(src,key,role,rel,staging):
@@ -73,7 +78,8 @@ def convert(src,key,role,rel,staging):
     f=source_file(src,rel)
     video=role=='trailer'
     require(f.suffix.lower() in (('.mp4','.mov') if video else ('.png','.jpg','.jpeg','.webp','.avif')),'Bad media type')
-    digest=hashlib.file_digest(f.open('rb'),'sha256').hexdigest()[:16]
+    with f.open('rb') as stream:
+        digest=hashlib.file_digest(stream,'sha256').hexdigest()[:16]
     dest=Path('media')/key
     outputs={}
     def target(kind):
@@ -142,8 +148,20 @@ def sync(key):
         print('Source documents changed. Review claims, compatibility and disclosure.')
     config['evidence']=evidence
     fresh=not existing and not load(file)
+    assets=discover(src)
+    # Flag changes to curated originals without replacing hand-edited captures.
+    if existing and not mapping.get('media') and not mapping.get('gallery'):
+        fingerprints={}
+        for files in assets.values():
+            for rel in files:
+                with source_file(src,rel).open('rb') as stream:
+                    fingerprints[rel]=hashlib.file_digest(stream,'sha256').hexdigest()
+        previous=config.get('originals')
+        if previous is not None:
+            changed=sum(previous.get(k)!=fingerprints.get(k) for k in previous.keys()|fingerprints.keys())
+            if changed:print(f'{changed} source media changes. Review curated images and trailer.')
+        config['originals']=fingerprints
     if fresh:
-        assets=discover(src)
         print('Candidates:',{k:len(v) for k,v in assets.items()})
         config['candidates']=assets
         if 'media' not in mapping:
@@ -186,12 +204,17 @@ def sync(key):
 
 def main():
     cmd=args.command
+    if args.draft:
+        require(cmd=='preview' and not args.dry_run,'Use preview --draft SLUG')
+        from draft import preview
+        preview(args.draft,args.port or 8469)
+        return
     if args.dry_run:require(cmd in ('add','update','set'),'Use check for read-only builds')
     if cmd in ('build','check','preview'):
         read()
         if cmd=='preview':
             from preview import serve
-            serve(args.port)
+            serve(args.port or 8468)
         else: subprocess.run([sys.executable,str(ROOT/'build.py')]+(['--check'] if cmd=='check' else []),check=True)
         if cmd=="check":
             from check_links import check
@@ -243,7 +266,8 @@ if __name__=='__main__':
     for flag in ('source','mapping','price','verified-url'):parser.add_argument('--'+flag)
     for flag in ('dry-run','all','game','confirm'):parser.add_argument('--'+flag,action='store_true')
     parser.add_argument('--status',choices=STATES)
-    parser.add_argument('--port',type=int,default=8468)
+    parser.add_argument('--port',type=int)
+    parser.add_argument('--draft')
     args=parser.parse_args()
     try:main()
     except (ValueError,KeyError,FileNotFoundError,subprocess.CalledProcessError) as e:

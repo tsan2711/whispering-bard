@@ -13,12 +13,14 @@ python3 tools/sync.py check
 python3 tools/sync.py preview
 ```
 
+Review a new draft with `python3 tools/sync.py preview --draft new-asset`. This renders a temporary copy at port 8469 as coming soon, with no purchase link. Supply the required fields first. Restart the draft preview after editing. The catalog, sitemap and generated files in the repository remain untouched. Use Ctrl+C to stop.
+
 Open http://127.0.0.1:8468/whispering-bard/ in Safari. Preview serves saved output. Rebuild after changes. Run `python3 tools/test_sync.py` for disposable fixtures.
 
 - Omit the slug to derive it from a folder. Use an explicit slug for version folders. Add `--game` for games. Use `update SLUG --source NEW_FOLDER` to rebind a release.
 - Drafts, their media, candidate lists and machine paths stay under ignored `.local/`. Review `.local/drafts/SLUG.json`. The first confirmed visible state copies it to `_products/SLUG.json` or `_games/SLUG.json`, which becomes authoritative. The old draft remains a snapshot.
 - An asset needs name, category, description, price like `$9.99`, preview and share. A game needs name, genre, description and cover. Live requires store (Unity package URL) or url (itch.io). Review each claim against listing and QA. Supply missing fields manually.
-- Sync reads named public fields, tracks source document changes and updates version and mapped media when unedited. Draft descriptions can follow the source until edited. Visible copy, art direction, price and status stay manual. Remove a mapped field to resume automatic updates. Existing UI Look and Bard Sky visuals are curated overrides. Their local registrations track version and document changes. The games also track landscape trailers and derivatives.
+- Sync reads named public fields, tracks source document changes and updates version and mapped media when unedited. Draft descriptions can follow the source until edited. Visible copy, art direction, price and status stay manual. Remove a mapped field to resume automatic updates. Existing UI Look and Bard Sky visuals are curated overrides. Their local registrations track version, document changes and hashes of discovered marketing media. The games also track landscape trailers and derivatives.
 - Review with `--dry-run` and `git diff`. Only use confirmed amounts. Verify the checkout page, package identity and price in a public browser before live. The URL argument records the operator's check for the command and is compared with the catalog. The CLI does not verify a checkout.
 
 ```sh
@@ -44,7 +46,7 @@ Use `--mapping /path/to/map.json` on add or update. Paths are relative to the se
 
 Games use cover instead of preview. Ambiguous inputs remain unmapped. Inspect candidates in `.local/sources/SLUG.json`. To register a fresh checkout, use update with the appropriate product store folder, Bard Sky release folder or game root. For the current games map cover to production/store/cover-1920x1080.png and trailer to production/store/video-16x9.mp4.
 
-- Default still, optional detail trailer. Set `showcase` to `video` for inline playback on the shelf. Use `themes` with three names and lower-case WebPs in `themeFolder`, or a gallery as above. Bard Sky illustrates numbered captures with multiple scenes. Choose one interaction.
+- Default still, optional detail trailer. Set `showcase` to `video` for inline playback on the shelf. Use `themes` with three names and lower-case WebPs in `themeFolder`, or a gallery as above. Bard Sky illustrates numbered captures with multiple scenes. Choose one interaction. Multi-image detail galleries include a draggable comparison divider. The second entry in picks defines the default comparison against the first. Arrow keys adjust the focused slider and Escape exits comparison.
 - `layout` accepts paired or wide. Live ranks first, then featured, then lower order. Use accent (#RRGGBB), cta, related (slugs), galleryTitle and galleryCTA. The fifth asset enables search.
 - See UI Look for feature rows, compatibility, guide and FAQ. Only simple trusted formatting is supported. A new interaction belongs in build.py, themes.js and site.css. Keep still media usable without WebGL.
 
