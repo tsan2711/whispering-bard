@@ -1,0 +1,125 @@
+{
+  "name": "Sun Spirit",
+  "kind": "character",
+  "category": "Unity character",
+  "status": "coming-soon",
+  "price": "$14.99",
+  "version": "1.0",
+  "order": 1,
+  "accent": "#d9530f",
+  "description": "Liquid hair, a living shadow and four cutscene skills the two of them play together.",
+  "detail": "A small keeper of the day whose shadow stands up, teases, hugs and fights alongside.",
+  "fit": "Unity 6.3 LTS or newer · URP",
+  "hero": "media/sun-spirit/hero.mp4",
+  "preview": "media/sun-spirit/hero.webp",
+  "thumbnail": "media/sun-spirit/face.webp",
+  "share": "media/sun-spirit/share.jpg",
+  "skills": [
+    [
+      "media/sun-spirit/blush.mp4",
+      "media/sun-spirit/blush.webp",
+      "Blush",
+      15.4,
+      "The shadow teases, then breaks into 3,600 small birds that fly as one giant bird."
+    ],
+    [
+      "media/sun-spirit/peek.mp4",
+      "media/sun-spirit/peek.webp",
+      "Peekaboo",
+      14.4,
+      "Covered eyes turn the world to night. Light falls through the fingers, and a boo brings the day back."
+    ],
+    [
+      "media/sun-spirit/spill.mp4",
+      "media/sun-spirit/spill.webp",
+      "Sunspill",
+      14.0,
+      "A ball of sunlight pops, and both ride the wave until it opens as a lotus."
+    ],
+    [
+      "media/sun-spirit/total.mp4",
+      "media/sun-spirit/total.webp",
+      "Total Eclipse",
+      32.0,
+      "A hug becomes an eclipse, and the two as one wrap a giant in ribbon until it blooms."
+    ]
+  ],
+  "code": "GetComponentInChildren<SunSkills>()\n    .Play(SunSkill.Peek);",
+  "moves": [
+    "media/sun-spirit/moves.mp4",
+    "media/sun-spirit/moves.webp",
+    "24 Humanoid clips cover idle, walk, run, sprint, strafe, jump, hover, fly, a three-hit combo, a heavy attack, reactions and emotes. The hair and coat are simulated after the Animator."
+  ],
+  "numbers": [
+    [
+      "4",
+      "cutscene skills"
+    ],
+    [
+      "28",
+      "animation clips"
+    ],
+    [
+      "71,270",
+      "triangles"
+    ],
+    [
+      "161",
+      "bones"
+    ]
+  ],
+  "compatibility": [
+    [
+      "Requires",
+      "Unity 6.3 LTS (6000.3) or newer, URP 17.3 or newer and Linear color space."
+    ],
+    [
+      "Not supported",
+      "Built-in Render Pipeline and HDRP."
+    ],
+    [
+      "Camera",
+      "Skills need an enabled camera tagged MainCamera. The skill camera is optional and off by default."
+    ],
+    [
+      "Not tested",
+      "Mobile. There are no LOD meshes."
+    ],
+    [
+      "Textures",
+      "12 textures, the largest 2048 × 1024."
+    ]
+  ],
+  "notes": [
+    "One skill can run at a time in a scene.",
+    "Damage, hit boxes, cooldowns, sound and the music in the videos are not included.",
+    "There are no block, roll, crouch or talking clips.",
+    "The sky, clouds and islands in the videos belong to the demo scene. Your own sky stays, unless you copy the Sky object from the demo.",
+    "Sunspill covers about 9 × 9 m of ground. The giant in Total Eclipse floats about 26 m behind the character."
+  ],
+  "guide": [
+    "Open <code>SunSpirit/Demo/SunSpiritDemo</code>, press Play and click the Game view once.",
+    "Run with <b>W A S D</b>, jump with <b>Space</b>, fly with <b>F</b> and start a skill with <b>1</b> to <b>4</b>.",
+    "Drag <code>SunSpirit/Prefabs/SunSpirit</code> into your scene and move the root object from your own controller.",
+    "Call <code>Play</code> from your script. Lock movement while <code>Busy</code> is true and unlock it in <code>Ended</code>."
+  ],
+  "faq": [
+    [
+      "Will a skill take over my camera?",
+      "Only if you turn on <code>cinematic</code>. It is off by default, so your camera is left alone."
+    ],
+    [
+      "Can I use my own animations?",
+      "The character is Humanoid, and the simulation runs after the Animator, so it follows your own clips as well."
+    ],
+    [
+      "Does the shadow come with the package?",
+      "Yes. The shadow, birds, wave, lotus, giant and eclipse come with the skills."
+    ]
+  ],
+  "made": "The Sun Spirit design came from concept images generated with OpenAI image tools; none of them are in the package. Code, shaders, animation keys and documentation were produced with AI coding assistants. The body was built from the CC0 mesh Base_Female, which is not AI-generated.",
+  "related": [
+    "star-spirit",
+    "moon-spirit"
+  ]
+}

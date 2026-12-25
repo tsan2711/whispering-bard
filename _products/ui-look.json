@@ -87,7 +87,7 @@
       "Swap icons, avatars and home scenery in the theme. The included fonts cover basic Latin. For other languages, supply your own TextMesh Pro font asset."
     ]
   ],
-  "order": 1,
+  "order": 12,
   "related": [
     "bard-sky"
   ],

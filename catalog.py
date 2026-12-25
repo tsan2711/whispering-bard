@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SLUG = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 STATES = ('draft','coming-soon','live','archived')
-RESERVED = {'assets','games','contact','media','tools','index','features','guide','faq','compatibility','wind','products-tab','games-tab','try','skies','trailer','content'}
+RESERVED = {'assets','games','contact','media','tools','index','features','guide','faq','compatibility','wind','products-tab','games-tab','try','skies','trailer','content','skills','moves','characters','spirits','site'}
 
 def require(ok, message):
     if not ok:
@@ -35,9 +35,9 @@ def validate(key,p,game,planned=()):
     if 'url' in p:
         require(re.fullmatch(r'https://[a-z0-9-]+\.itch\.io/[a-z0-9-]+',p['url']),'Invalid itch URL')
     if p['status'] in ('draft','archived'): return
-    allowed=set('name version status category act description detail price store fit limits preview share themes themeFolder trailer features compatibility guide manual faq related order accent cta gallery galleryTitle galleryCTA featured layout showcase icon poster thumbnail genre cover url catalog'.split())
+    allowed=set('name version status category act description detail price store fit limits preview share themes themeFolder trailer features compatibility guide manual faq related order accent cta gallery galleryTitle galleryCTA featured layout showcase icon poster thumbnail genre cover url catalog kind hero skills code moves numbers notes made'.split())
     require(set(p)<=allowed,'Unexpected catalog field')
-    for value in re.findall(r'<[^>]+>',json.dumps(p)):
+    for value in re.findall(r'<[^>]+>',json.dumps({k:v for k,v in p.items() if k!='code'})):
         require(re.fullmatch(r'</?(?:b|strong|p|code|em)>',value),'Unsupported HTML')
     fields=['name','description']+(['genre','cover'] if game else ['category','price','preview','share'])
     if p['status']=='live': fields.append('url' if game else 'store')
@@ -53,6 +53,13 @@ def validate(key,p,game,planned=()):
     require(not ('themes' in p and 'gallery' in p),'Choose one interactive showcase')
     require(p.get('showcase','auto') in ('auto','video'),'Invalid showcase')
     if p.get('showcase')=='video':require(p.get('trailer') and not p.get('gallery') and not p.get('themes'),'Video showcase needs a trailer only')
+    require(p.get('kind','tool') in ('tool','character'),'Invalid kind')
+    if p.get('kind')=='character':
+        for field in ('hero','thumbnail','skills','code','moves','numbers','made'): require(p.get(field),'Character needs '+field)
+        media(p['hero'],True)
+        for film,still,*_ in [*p['skills'],p['moves']]:
+            media(film,True)
+            media(still)
     if 'themes' in p:
         require(len(p['themes'])==3 and len(set(p['themes']))==3,'Three themes required')
         for t in p['themes']: media(p.get('themeFolder','media')+'/'+t.lower()+'.webp')

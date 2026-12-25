@@ -1,0 +1,122 @@
+{
+  "name": "Star Spirit",
+  "kind": "character",
+  "category": "Unity character",
+  "status": "coming-soon",
+  "price": "$14.99",
+  "version": "1.0",
+  "order": 2,
+  "accent": "#7a4fd0",
+  "description": "Wings made of broken sky, an armored form and four cutscene skills for your action game or RPG.",
+  "detail": "A star child who breaks the sky like glass and wears the pieces as wings.",
+  "fit": "Unity 6.3 LTS or newer · URP",
+  "hero": "media/star-spirit/hero.mp4",
+  "preview": "media/star-spirit/hero.webp",
+  "thumbnail": "media/star-spirit/face.webp",
+  "share": "media/star-spirit/share.jpg",
+  "skills": [
+    [
+      "media/star-spirit/toss.mp4",
+      "media/star-spirit/toss.webp",
+      "Planet Toss",
+      8.6,
+      "Three small planets gather, fly and burst into crystal flowers."
+    ],
+    [
+      "media/star-spirit/flip.mp4",
+      "media/star-spirit/flip.webp",
+      "Sky Flip",
+      17.4,
+      "Glass breaks across the sky and becomes a pair of wings. In the demo scene the whole sky turns over first."
+    ],
+    [
+      "media/star-spirit/cast.mp4",
+      "media/star-spirit/cast.webp",
+      "Night Cast",
+      5.0,
+      "A short casting gesture. With the demo sky, night spreads across the clouds."
+    ],
+    [
+      "media/star-spirit/ascend.mp4",
+      "media/star-spirit/ascend.webp",
+      "Star Ascension",
+      23.9,
+      "Armor, six wings, a giant angel and a planet that splits."
+    ]
+  ],
+  "code": "GetComponentInChildren<StarSkills>()\n    .Play(StarSkill.Flip);",
+  "moves": [
+    "media/star-spirit/moves.mp4",
+    "media/star-spirit/moves.webp",
+    "24 Humanoid clips cover idle, walk, run, sprint, strafe, jump, hover, fly, a three-hit combo, a heavy attack, reactions and emotes. The hair and coat are simulated after the Animator."
+  ],
+  "numbers": [
+    [
+      "4",
+      "cutscene skills"
+    ],
+    [
+      "28",
+      "animation clips"
+    ],
+    [
+      "58,286",
+      "triangles"
+    ],
+    [
+      "156",
+      "bones"
+    ]
+  ],
+  "compatibility": [
+    [
+      "Requires",
+      "Unity 6.3 LTS (6000.3) or newer, URP 17.3 or newer and Linear color space."
+    ],
+    [
+      "Not supported",
+      "Built-in Render Pipeline and HDRP."
+    ],
+    [
+      "Camera",
+      "Skills need an enabled camera tagged MainCamera. The skill camera is optional and off by default."
+    ],
+    [
+      "Not tested",
+      "Mobile. There are no LOD meshes."
+    ],
+    [
+      "Textures",
+      "The largest texture is 2048 × 1024. The triangle count excludes the wings."
+    ]
+  ],
+  "notes": [
+    "One skill can run at a time in a scene.",
+    "Damage, hit boxes, cooldowns, sound and the music in the videos are not included.",
+    "There are no block, roll, crouch or talking clips.",
+    "The sky, clouds and islands in the videos belong to the demo scene. Your own sky stays, unless you copy the Sky object from the demo.",
+    "Night Cast is mostly a sky effect. Without the Sky object you see the gesture and small sparks.",
+    "Sky Flip and Star Ascension fly high, so pull your camera back or turn on the skill camera."
+  ],
+  "guide": [
+    "Open <code>StarSpirit/Demo/StarSpiritDemo</code>, press Play and click the Game view once.",
+    "Run with <b>W A S D</b>, jump with <b>Space</b>, fly with <b>F</b> and start a skill with <b>1</b> to <b>4</b>.",
+    "Drag <code>StarSpirit/Prefabs/StarSpirit</code> into your scene and move the root object from your own controller.",
+    "Call <code>Play</code> from your script. Lock movement while <code>Busy</code> is true and unlock it in <code>Ended</code>."
+  ],
+  "faq": [
+    [
+      "Will a skill take over my camera?",
+      "Only if you turn on <code>cinematic</code>. It is off by default, so your camera is left alone."
+    ],
+    [
+      "Can I use my own animations?",
+      "The character is Humanoid, and the simulation runs after the Animator, so it follows your own clips as well."
+    ]
+  ],
+  "made": "The Star Spirit design started from concept images generated with OpenAI ChatGPT and Google Gemini; the iris pattern in the package was cut from one of them. Code, shaders, animation keys and documentation were produced with AI coding assistants. The body was built from the CC0 mesh Base_Female, which is not AI-generated.",
+  "related": [
+    "sun-spirit",
+    "moon-spirit"
+  ]
+}

@@ -47,7 +47,9 @@ Use `--mapping /path/to/map.json` on add or update. Paths are relative to the se
 Games use cover instead of preview. Ambiguous inputs remain unmapped. Inspect candidates in `.local/sources/SLUG.json`. To register a fresh checkout, use update with the appropriate product store folder, Bard Sky release folder or game root. For the current games map cover to production/store/cover-1920x1080.png and trailer to production/store/video-16x9.mp4.
 
 - Default still, optional detail trailer. Set `showcase` to `video` for inline playback on the shelf. Use `themes` with three names and lower-case WebPs in `themeFolder`, or a gallery as above. Bard Sky illustrates numbered captures with multiple scenes. Choose one interaction. Multi-image detail galleries include a draggable comparison divider. The second entry in picks defines the default comparison against the first. Arrow keys adjust the focused slider and Escape exits comparison.
-- `layout` accepts paired or wide. Live ranks first, then featured, then lower order. Use accent (#RRGGBB), cta, related (slugs), galleryTitle and galleryCTA. The fifth asset enables search.
-- See UI Look for feature rows, compatibility, guide and FAQ. Only simple trusted formatting is supported. A new interaction belongs in build.py, themes.js and site.css. Keep still media usable without WebGL.
+- `layout` accepts paired or wide. Live ranks first, then featured, then lower order. Use accent (#RRGGBB), cta, related (slugs), galleryTitle and galleryCTA. Search was removed with the paper design; bring it back when the shelf outgrows one scroll.
+- See UI Look for feature rows, compatibility, guide and FAQ. Only simple trusted formatting is supported. A new interaction belongs in build.py, site.js and site.css. Every page must read and link correctly without JavaScript.
+- `kind: character` puts an entry in the character select at the top of the home page and gives it the skill player page. It needs hero, thumbnail (face), skills, moves, code, numbers and made. `python3 tools/spirits.py [sun star moon] [--stills]` pulls their films and stills from the vfx-forge releases, read-only.
+- Fonts are self-hosted under the SIL Open Font License; the license texts sit next to them in `media/fonts/`.
 
 Local commits only after reviewing staged files. Publishing requires separate explicit owner approval.

@@ -15,7 +15,7 @@ def exercise(folder):
     global site
     site=Path(folder)/'site'
     site.mkdir()
-    for name in ('build.py','catalog.py','site.css','themes.js','ink.js'):shutil.copy(repo/name,site)
+    for name in ('build.py','catalog.py','site.css','site.js'):shutil.copy(repo/name,site)
     for name in ('tools','media','_products','_games'):shutil.copytree(repo/name,site/name)
     src=Path(folder)/'sample'
     src.mkdir()

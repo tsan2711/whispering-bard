@@ -24,7 +24,7 @@ def draft_site(key):
         require(not (ROOT / folder / draft.name).exists(), 'A catalog entry already owns this slug')
     with tempfile.TemporaryDirectory(prefix='bard-draft-') as folder:
         site = Path(folder).resolve()
-        for name in ('build.py','catalog.py','site.css','ink.js','themes.js'):
+        for name in ('build.py','catalog.py','site.css','site.js'):
             shutil.copyfile(ROOT / name, site / name)
         for name in ('_games','_products','media'):
             shutil.copytree(ROOT / name, site / name, symlinks=True)

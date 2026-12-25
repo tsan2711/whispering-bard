@@ -1,228 +1,230 @@
 """Run python3 build.py after editing _products/*.json. Only trusted local HTML in copy."""
-import json
+import json, re, sys
 from html import escape
 from pathlib import Path
+from catalog import read
 
 root = Path(__file__).resolve().parent
 base = 'https://tsan2711.github.io/whispering-bard/'
-import sys
-from catalog import read
-products,order,games = read()
-urls = []
+VER = 75
+products, order, games = read()
+spirits = [k for k in order if products[k].get('kind') == 'character']
+tools = [k for k in order if k not in spirits]
 checking = '--check' in sys.argv
+urls = []
+
 
 def emit(path, text):
-    if path.exists() and path.read_text()==text: return
-    if checking: raise SystemExit('Rebuild '+path.name)
+    if path.exists() and path.read_text() == text: return
+    if checking: raise SystemExit('Rebuild ' + path.name)
     path.parent.mkdir(exist_ok=True)
     path.write_text(text)
 
-def cost(p):
-    return p['price']+(' JPY' if p['price'].startswith('¥') else ' USD')
 
-def offer(p, prefix, detail=False):
-    live = {'coming-soon': False, 'live': True}[p['status']]
-    if live:
-        more = '' if detail else f'<a href="{prefix}">Product details</a>'
-        return f'<a class="cta" href="{p["store"]}">{"BOOTH" if "booth.pm" in p["store"] else "Unity Asset Store"} ↗</a> <b>{cost(p)}</b>{more}'
-    label = f'<b><strong>{cost(p)}</strong> Coming soon</b>'
-    if detail:
-        target = '#try' if p.get('themes') and p.get('trailer') else '#features'
-        text = 'Try the themes' if target == '#try' else 'See features'
-        if p.get('gallery'):
-            target, text = '#skies', p.get('galleryCTA','Explore views')
-        return f'<a class="cta" href="{target}">{text} ↓</a> ' + label
-    return f'<a class="cta" aria-label="View {p['name']} details" href="{prefix}">{p.get("cta","View details")} →</a> {label}'
+def cost(p):
+    return p['price'] + (' JPY' if p['price'].startswith('¥') else ' USD')
+
+
+def offer(p, href, detail=False):
+    if p['status'] == 'live':
+        shop = 'BOOTH' if 'booth.pm' in p['store'] else 'Unity Asset Store'
+        more = '' if detail else f'<a class="more" href="{href}">See details</a>'
+        return f'<a class="cta" href="{p["store"]}">{shop} ↗</a><b class="price">{cost(p)}</b>{more}'
+    label = f'<span class="price"><b>{cost(p)}</b> Coming soon</span>'
+    if not detail: return f'<a class="cta" href="{href}">{p.get("cta", "Meet " + p["name"])}</a>{label}'
+    if p.get('kind') == 'character': return f'<a class="cta" href="#skills">Watch the skills</a>{label}'
+    if p.get('gallery'): return f'<a class="cta" href="#skies">{p.get("galleryCTA", "Explore views")}</a>{label}'
+    if p.get('themes'): return f'<a class="cta" href="#try">Try the themes</a>{label}'
+    return f'<a class="cta" href="#features">See features</a>{label}'
+
+
+def clouds(back, front):
+    """Puffy cloud bank between two skies."""
+    def bank(seed, low):
+        x, d, n = -40, 'M-40 140', seed
+        while x < 1500:
+            n = (n * 73 + 41) % 997
+            w = 90 + n % 120
+            h = w * (.40 + (n % 7) / 40)
+            d += f' L{x} {low} C{x + w * .02:.0f} {low - h:.0f} {x + w * .98:.0f} {low - h:.0f} {x + w} {low}'
+            x += int(w * .78)
+        return d + f' L{x + 200} 140Z'
+    return f'<svg class="clouds" viewBox="0 0 1440 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="{back}" d="{bank(7, 78)}"/><path fill="{front}" d="{bank(311, 112)}"/></svg>'
+
+
+def dial(prefix, current):
+    """Three spirits joined by one constellation line. Plain links, turned into a switch on the home page."""
+    items = ''.join(f'<a href="{prefix}{k}/" data-scene="{k}"{" aria-current=" + chr(34) + "true" + chr(34) if k == current else ""}><img width="104" height="104" src="{prefix}{products[k]["thumbnail"]}" alt=""><span>{products[k]["name"].split()[0]}</span></a>' for k in spirits)
+    return f'<nav class="dial" aria-label="Spirits"><svg viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true"><path d="M66 62L200 30L334 62"/></svg>{items}</nav>'
+
+
+def scene(k, prefix, on, body):
+    p = products[k]
+    eager = 'eager' if on else 'lazy'
+    return f'''<article class="scene" id="scene-{k}" style="--accent:{p['accent']}"{'' if on else ' hidden'}>
+<div class="film"><img loading="{eager}" width="1920" height="1080" src="{prefix}{p['preview']}" alt="{p['name']} in Unity"><video muted loop playsinline preload="none" src="{prefix}{p['hero']}" aria-hidden="true" tabindex="-1"></video></div>
+<div class="words">{body}</div></article>'''
 
 
 def gallery(p, detail=False):
     g = p['gallery']
     prefix = '../' if detail else ''
-    indices = range(len(g['names'])) if detail else g['picks']
-    def src(i):
-        if "files" in g:return prefix+g["files"][i]
-        return f"{prefix}{g['folder']}/{i:02}.webp"
-    scenes = ''
+    def src(i): return prefix + (g['files'][i] if 'files' in g else f"{g['folder']}/{i:02}.webp")
+    places = ''
     if detail and g.get('scenes'):
-        options={g['scene']:g['folder'],**g['scenes']}
-        scenes='<div class="locations" role="group" aria-label="Scene">'+''.join(
-            f'<button data-folder="{prefix}{folder}" aria-pressed="{str(name==g["scene"]).lower()}">{name}</button>' for name,folder in options.items())+'</div>'
-    buttons = ''.join(f'<button data-src="{src(i)}" aria-pressed="{str(i==0).lower()}">{g["names"][i]}</button>' for i in indices)
-    capture = f'<img width="1280" height="720" loading="lazy" src="{src(0)}" alt="{g["scene"]} in {g["names"][0]}">'
+        places = '<div class="locations" role="group" aria-label="Scene">' + ''.join(f'<button data-folder="{prefix}{f}" aria-pressed="{str(n == g["scene"]).lower()}">{n}</button>' for n, f in {g['scene']: g['folder'], **g['scenes']}.items()) + '</div>'
+    buttons = ''.join(f'<button data-src="{src(i)}" aria-pressed="{str(i == 0).lower()}">{g["names"][i]}</button>' for i in (range(len(g['names'])) if detail else g['picks']))
+    shot = f'<img width="1280" height="720" loading="lazy" src="{src(0)}" alt="{g["scene"]} in {g["names"][0]}">'
     if detail and len(g['names']) > 1:
-        capture = f"""<div class="proof">
-        <div class="exposure">{capture}
-        <input type="range" min="0" max="100" value="50" aria-label="Comparison divider" hidden>
-        </div>
-        <div class="compare-bar" data-alternate="{g['picks'][1] if len(g['picks'])>1 else 1}" hidden>
-        <button type="button" aria-pressed="false">Compare</button>
-        <span aria-live="polite"></span></div></div>"""
-    return f"""<div class="gallery" data-scene="{g['scene']}">
-    {capture}
-    <div class="presets" role="group" aria-label="Choose a view" hidden>{buttons}</div>
-    {scenes}<span aria-live="polite" class="caption">{g['scene']} · {g['names'][0]}</span></div>"""
+        shot = f'''<div class="proof"><div class="exposure">{shot}<input id="divider" type="range" min="0" max="100" value="50" aria-label="Comparison divider" hidden></div>
+<div class="compare-bar" data-alternate="{g['picks'][1] if len(g['picks']) > 1 else 1}" hidden><button type="button" aria-pressed="false">Compare</button><span aria-live="polite"></span></div></div>'''
+    return f'<div class="gallery" data-scene="{g["scene"]}">{shot}{places}<div class="presets" role="group" aria-label="Choose a view" hidden>{buttons}</div><span aria-live="polite" class="caption">{g["scene"]} · {g["names"][0]}</span></div>'
 
 
-def game_section():
-    if not games:
-        return ''
-    cards=''
-    for g in games:
-        action=f'<a class="cta" href="{g["url"]}">Play on itch.io ↗</a>' if g['status']=='live' else 'Coming soon'
-        art=g.get('thumbnail',g['cover'])
-        visual=f'<img loading="lazy" src="{art}" alt="{g["name"]}">'
-        if g.get('trailer'):
-            visual=f'<video controls playsinline preload="none" data-poster="{art}" src="{g["trailer"]}" aria-label="{g["name"]} gameplay"></video>'
-        cards+=f"""<article class="game">{visual}
-        <div><small>{g['genre']}</small><h3>{g['name']}</h3><p>{g['description']}</p>
-        <div class="actions">{action}</div></div></article>"""
-    return f'<section id="games"><h2 class="sr">Games by Whispering Bard</h2><div class="games">{cards}</div></section>'
+def themes(p, prefix):
+    shots = ''.join(f'<img data-slot="{i}" width="460" height="834" loading="lazy" src="{prefix}{p.get("themeFolder", "media")}/{t.lower()}.webp" alt="{p["name"]} in {t}">' for i, t in enumerate(p['themes']))
+    keys = ''.join(f'<button aria-pressed="{str(i == 0).lower()}">{t}</button>' for i, t in enumerate(p['themes']))
+    return f'<div class="stage">{shots}</div><div class="controls" role="group" aria-label="Change theme" hidden>{keys}</div>'
 
 
-def hero(slug, p, detail=False):
-    prefix = '../' if detail else ''
-    title = p['name']
-    tag = p['category']
-    if not detail and p.get('act'):
-        tag = p['act']
-    if p.get('themes'):
-        images = buttons = ''
-        for i, theme in enumerate(p['themes']):
-            images += f'<img data-slot="{i}" loading="lazy" src="{prefix}{p.get("themeFolder","media")}/{theme.lower()}.webp" alt="{title} in {theme}">'
-            buttons += f'<button aria-pressed="{str(i == 0).lower()}">{theme}</button>'
-        visual = f'''<div class="stage">{images}</div>
-        <div class="controls" role="group" aria-label="Change theme" hidden>{buttons}
-        <button class="motion" aria-label="Pause theme changes">Ⅱ</button></div>'''
-    elif p.get('gallery'):
-        visual = gallery(p,detail)
-    else:
-        visual = f'<img loading="lazy" src="{prefix}{p["preview"] if detail else p.get("thumbnail",p["preview"])}" alt="{p["name"]} preview">'
-    if detail and p.get('trailer'):
-        demo = ''
-        if p.get('gallery'):
-            demo = f'<section id="skies"><h2>{p.get("galleryTitle","Explore the collection")}</h2>{gallery(p, True)}</section>'
-        if p.get('themes'):
-            demo = f'<section id="try"><h2>One screen, three themes</h2><div class="demo">{visual}</div></section>'
-        return f'''<section class="trailer">
-        <div><small>{tag}</small><h1>{p["name"]}</h1>
-        <p>{p.get("detail", p["description"])}</p>
-        <div class="actions">{offer(p, slug + "/", True)}</div><div class="fit">{p.get("fit","")}</div></div>
-        <video id="trailer" controls playsinline preload="none" poster="../{p.get("poster",p["share"])}" src="../{p["trailer"]}" aria-label="{p["name"]} demo"></video>
-        </section><nav class="jump" aria-label="Product sections"><a href="#features">Features</a><a href="#compatibility">Compatibility</a><a href="#guide">Setup</a><a href="#faq">FAQ</a></nav>{demo}'''
-    if not detail:
-        if p.get('showcase')=='video':
-            visual=f'<video playsinline controls preload="none" data-poster="{p.get("thumbnail",p["preview"])}" src="{p["trailer"]}" aria-label="{title} preview"></video>'
-        elif p.get('gallery'):
-            visual = visual.replace('<img ', f'<a href="{slug}/" aria-label="View {title}"><img ', 1).replace('<div class="presets"', '</a><div class="presets"', 1)
-        elif not p.get("themes"):
-            visual = f'<a href="{slug}/">{visual}</a>'
-        return f"""<article class="product {p.get("layout","paired")}" id="{slug}" style="--accent:{p.get("accent","var(--deep)")}">
-        <div class="demo">{visual}</div>
-        <div class="copy"><small>{tag}</small>
-        <h2><a href="{slug}/">{title}</a></h2>
-        <p>{p['description']}</p></div>
-        <div class="actions">{offer(p,slug + '/')}</div></article>"""
-    return f'''<section class="hero">
-    <article><small>{tag}</small>
-    <h1>{title}</h1><p>{p["description"]}</p>
-    <div class="actions">{offer(p, slug + "/", detail)}</div>
-    <div class="fit">{p.get('fit','')}</div></article>
-    <div class="demo" id="skies">{visual}</div></section>'''
+def shelf(k):
+    p = products[k]
+    if p.get('showcase') == 'video': art = f'<video playsinline controls preload="none" data-poster="{p.get("thumbnail", p["preview"])}" src="{p["trailer"]}" aria-label="{p["name"]} preview"></video>'
+    elif p.get('themes'): art = themes(p, '')
+    elif p.get('gallery'): art = gallery(p)
+    else: art = f'<a href="{k}/"><img loading="lazy" src="{p.get("thumbnail", p["preview"])}" alt="{p["name"]} preview"></a>'
+    return f'''<article class="product {p.get("layout", "paired")}" id="{k}" style="--accent:{p.get("accent", "#5a3fc0")}"><div class="demo">{art}</div>
+<div class="copy"><p class="kind">{p.get("act", p["category"])}</p><h3><a href="{k}/">{p["name"]}</a></h3><p>{p["description"]}</p><div class="actions">{offer(p, k + "/")}</div></div></article>'''
 
 
-def write(path, title, p, body):
+def section(key, title, body, klass='', after=''):
+    return f'<section id="{key}" class="{klass}"><div class="wrap"><h2>{title}</h2>{body}</div>{after}</section>'
+
+
+def write(path, title, p, body, last):
     url = base + path
     urls.append(url)
     prefix = '../' if path else './'
-    folder = root / path
-
-    desc = escape(p['description'] if path else 'Explore Unity assets, developer guides and games by Whispering Bard.')
     home = '../' if path else ''
-    links = f'<a id="products-tab" href="{home}#assets">Products</a>'
-    if games:
-        links += f'<a id="games-tab" href="{home}#games">Games</a>'
-    guides = ''.join(f'<div><strong>{products[k]["name"]}</strong>'+''.join(
-        f'<a href="{prefix}{k}/#{anchor}">{label}</a>' for anchor,label in [('guide','Setup'),('compatibility','Compatibility'),('faq','FAQ')] if products[k].get(anchor))+'</div>' for k in order if any(products[k].get(a) for a in ('guide','compatibility','faq')))
-    schema={'@context':'https://schema.org','@type':'Product' if path else 'WebSite','name':p['name'] if path else 'Whispering Bard','url':url,'image':base+p['share'],'description':p['description'] if path else desc}
+    about = 'Anime characters, skies and UI for Unity, and small games, by Whispering Bard.'
+    desc = escape(p['description'] if path else about)
+    schema = {'@context': 'https://schema.org', '@type': 'Product' if path else 'WebSite', 'name': p['name'] if path else 'Whispering Bard', 'url': url, 'image': base + p['share'], 'description': p['description'] if path else about}
     if not path and games:
-        schema['hasPart']=[{'@type':'VideoGame','name':g['name'],'description':g['description'],'image':base+g['cover'],**({'url':g['url']} if g['status']=='live' else {})} for g in games]
-    if path and p['status']=='live':
-        schema['offers']={'@type':'Offer','priceCurrency':'JPY' if p['price'].startswith('¥') else 'USD','price':p['price'][1:],'url':p['store']}
-    structured=json.dumps(schema).replace('<',r'\u003c')
-    motion = '' if (p.get('themes') if path else any(item.get("themes") for item in products.values())) else '<button class="motion solo" aria-label="Pause animation">Ⅱ</button>'
-    emit(folder / 'index.html',f'''<!doctype html>
+        schema['hasPart'] = [{'@type': 'VideoGame', 'name': g['name'], 'description': g['description'], 'image': base + g['cover'], **({'url': g['url']} if g['status'] == 'live' else {})} for g in games]
+    if path and p['status'] == 'live':
+        schema['offers'] = {'@type': 'Offer', 'priceCurrency': 'JPY' if p['price'].startswith('¥') else 'USD', 'price': p['price'][1:], 'url': p['store']}
+    data = json.dumps(schema).replace('<', r'\u003c')
+    nav = ''.join(f'<a href="{home}#{a}">{b}</a>' for a, b, on in (('spirits', 'Spirits', spirits), ('assets', 'Tools', tools), ('games', 'Games', games)) if on)
+    guides = ''.join(f'<li><b>{products[k]["name"]}</b>' + ''.join(f'<a href="{prefix}{k}/#{a}">{b}</a>' for a, b in (('guide', 'Setup'), ('compatibility', 'Compatibility'), ('faq', 'FAQ')) if products[k].get(a)) + '</li>' for k in order if any(products[k].get(a) for a in ('guide', 'compatibility', 'faq')))
+    sky = f' data-sky="{path.split("-")[0]}"' if p.get('kind') == 'character' else ''
+    made = p.get('made') or 'UI Look icons, avatars and background scenery were generated with AI. AI coding assistants helped create the Unity assets, demos and documentation. Star Wing was also made with the help of AI.'
+    if not path: made = 'The spirits started from AI-generated concept images, and their code and models were produced with AI assistants; each page says how. UI Look icons, avatars and background scenery were generated with AI. AI coding assistants helped create the other assets, demos and documentation, including Star Wing.'
+    emit(root / path / 'index.html', f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1450">
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:image" content="{base}{p["share"]}">
+<meta property="og:image" content="{base}{p['share']}">
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{title}">
-<meta name="twitter:description" content="{desc}">
-<meta name="twitter:image" content="{base}{p['share']}">
-<script type="application/ld+json">{structured}</script>
+<script type="application/ld+json">{data}</script>
 <link rel="icon" href="{prefix}media/mark.svg">
-<link rel="stylesheet" href="{prefix}site.css?v=63">
-<script defer src="{prefix}ink.js?v=63"></script>
-<script defer src="{prefix}themes.js?v=63"></script>
-</head><body style="--base-accent:{p.get('accent','var(--deep)') if path else 'var(--deep)'}">
+<link rel="preload" href="{prefix}media/fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{prefix}site.css?v={VER}">
+<script defer src="{prefix}site.js?v={VER}"></script>
+</head><body{sky}>
 <a href="#content" class="skip">Skip to content</a>
-<header><a class="brand" href="{prefix}"><img width="42" height="42" src="{prefix}media/mark.svg" alt="">Whispering Bard</a>
-<nav class="tabs" aria-label="Browse">{links}</nav><nav class="tools"><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="#contact">Support</a>{motion}</nav></header>
-<main id="content">{body}
-<section id="contact"><h2>Contact and support</h2><div class="guides">{guides}</div>
-<p>For help with an asset, use the support address listed on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console. For Star Wing, send a message through its BOOTH page.</p>
-</section></main>
-<footer>UI Look icons, avatars and background scenery were generated with AI. AI coding assistants helped create the Unity assets, demos and documentation. Star Wing was also made with the help of AI. The paper landscape illustrations on this site were also generated with AI.<br>
-Unity is a trademark of Unity Technologies. Whispering Bard and its products are not affiliated with Unity Technologies or VRChat Inc.</footer>
+<header class="top"><a class="brand" href="{prefix}"><img width="40" height="32" src="{prefix}media/mark.svg" alt="">Whispering Bard</a><nav aria-label="Site">{nav}<a href="#contact">Support</a></nav></header>
+<main id="content">{body}</main>
+<div class="night">{last}
+<section id="contact"><div class="wrap"><h2>Need a hand?</h2><div class="help"><p>Use the support address on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console. For Star Wing, send a message through its BOOTH page.</p><ul>{guides}</ul></div></div></section>
+<footer><div class="wrap"><p>{made} All videos and screenshots of the spirits are captured in Unity.</p><p>Unity is a trademark of Unity Technologies. Whispering Bard and its products are not affiliated with Unity Technologies or VRChat Inc. This site has no forms, cookies or trackers.</p></div></footer></div>
 </body></html>
 ''')
 
 
-catalog = ''
-for slug in order:
-    p = products[slug]
-    catalog += hero(slug, p)
-    body = hero(slug,p,True)
-    for anchor,label in [('guide','Setup'),('compatibility','Compatibility'),('faq','FAQ')]:
-        if not p.get(anchor): body=body.replace(f'<a href="#{anchor}">{label}</a>','')
-    body +=  '<section id="features"><h2>Inside ' + p['name'] + '</h2>'
-    for heading, copy, *art in p.get('features',[]):
-        image = f'<img loading="lazy" width="1400" height="787" src="../{art[0]}" alt="{art[1]}">' if art else ''
-        body += f'<div class="row">{image}<div><h3>{heading}</h3><p>{copy}</p></div></div>'
-    body += f'</section><section id="compatibility"><h2>Compatibility</h2><p>{p.get("limits","")}</p><dl>'
-    for key, value in p.get('compatibility',[]):
-        body += f'<dt>{key}</dt><dd>{value}</dd>'
-    body += '</dl></section><section id="guide"><h2>First five minutes</h2><ol>'
-    body += ''.join(f'<li>{step}</li>' for step in p.get('guide',[]))
-    body += f'</ol>{p.get("manual","")}</section><section id="faq"><h2>Common questions</h2>'
-    for q, a in p.get('faq',[]):
-        body += f'<details><summary>{q}</summary><p>{a}</p></details>'
-    body += '<div class="actions">' + offer(p, slug + "/", True) + '</div>'
-    body+='</section>'
-    import re
-    for anchor in ('guide','compatibility','faq'):
-        if not p.get(anchor):body=re.sub(f'<section id="{anchor}">.*?</section>','',body,flags=re.S)
-    if not p.get('features'):body=body.replace('</h2></section>',f'</h2><p>{p["description"]}</p></section>')
-    for other in p.get('related',[]):
-        if other in products:
-            body+=f'<aside class="related">Also from the studio <a href="../{other}/">{products[other]["name"]} →</a></aside>'
-    write(slug + '/', f'{p["name"]} | {p["category"]} | Whispering Bard', p, body)
+def rows(p):
+    out = ''
+    for heading, copy, *art in p.get('features', []):
+        pic = f'<img loading="lazy" width="1400" height="787" src="../{art[0]}" alt="{art[1]}">' if art else ''
+        out += f'<div class="row{"" if art else " plain"}">{pic}<div><h3>{heading}</h3><p>{copy}</p></div></div>'
+    return out or f'<p>{p["description"]}</p>'
 
-featured = products[order[0]] if order else {'share':'media/sky.webp'}
-finder=''
-if len(order)>1:
-    finder='<nav class="finder" aria-label="Unity assets">'+(''.join(f'<a href="#{k}">{products[k]["name"]}</a>' for k in order) if len(order)<=4 else '<label>Find an asset <input type="search" placeholder="Name or category"></label><output></output>')+'</nav>'
-write('', 'Whispering Bard | Unity assets for game developers', featured,
-      '<div id="assets"><h1 class="sr">Unity assets by Whispering Bard</h1>'+finder+catalog+'</div>'+game_section())
-for stale in (root/f.stem/'index.html' for f in (root/'_products').glob('*.json') if (root/f.stem/'index.html').is_file()):
-    if stale.parent.name not in products and base+stale.parent.name+'/' in stale.read_text():
-        emit(stale,'<!doctype html><meta name="robots" content="noindex"><a href="../">Whispering Bard</a>')
-emit(root / 'sitemap.xml','<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-                                  ''.join(f'<url><loc>{url}</loc></url>\n' for url in urls) + '</urlset>\n')
+
+def facts(p):
+    """Compatibility, setup and questions, shared by every product page."""
+    out = ''
+    if p.get('compatibility'):
+        table = '<dl>' + ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in p['compatibility']) + '</dl>'
+        notes = '<ul class="notes">' + ''.join(f'<li>{n}</li>' for n in p['notes']) + '</ul>' if p.get('notes') else ''
+        out += section('compatibility', 'Before you buy', (f'<p>{p["limits"]}</p>' if p.get('limits') else '') + f'<div class="{"split" if notes else ""}">{table}{notes}</div>', 'dawn')
+    if p.get('guide'):
+        out += section('guide', 'First five minutes', '<ol class="steps">' + ''.join(f'<li><span>{s}</span></li>' for s in p['guide']) + f'</ol><div class="manual">{p.get("manual", "")}</div>', 'dusk')
+    if p.get('faq'):
+        out += section('faq', 'Common questions', ''.join(f'<details><summary>{q}</summary><p>{a}</p></details>' for q, a in p['faq']), 'dusk tight')
+    return out
+
+
+def character(k):
+    p = products[k]
+    words = f'<h1>{p["name"]}</h1><p class="lead">{p["detail"]}</p><div class="actions">{offer(p, "", True)}</div><p class="fit">{p["fit"]}</p>'
+    first = p['skills'][0]
+    keys = ''.join(f'<li><a href="../{f}" data-still="../{s}"{" aria-current=" + chr(34) + "true" + chr(34) if i == 0 else ""}><img loading="lazy" width="1280" height="720" src="../{s}" alt=""><span><b>{n}</b> <i>{t:g} s</i><br>{d}</span></a></li>' for i, (f, s, n, t, d) in enumerate(p['skills']))
+    body = f'<div class="select solo">{scene(k, "../", True, words)}{dial("../", k)}<button class="motion" hidden>Pause video</button>{clouds("var(--cloud)", "var(--dawn)")}</div>'
+    body += section('skills', 'Four skills', f'<div class="player"><video id="skill" controls muted playsinline preload="none" poster="../{first[1]}" src="../{first[0]}" aria-label="{p["name"]} skill"></video><ol>{keys}</ol></div>', 'dawn')
+    film, still, text = p['moves']
+    body += section('moves', 'Ready between the skills', f'<div class="pair"><video controls muted loop playsinline preload="none" data-poster="../{still}" src="../{film}" aria-label="{p["name"]} animation clips"></video><div><p>{text}</p><pre><code>{escape(p["code"])}</code></pre><p>Each skill plays where the character stands, in the direction it faces. Your Animator, lighting values and camera come back when it ends.</p></div></div><dl class="numbers">' + ''.join(f'<div><dd>{a}</dd><dt>{b}</dt></div>' for a, b in p['numbers']) + '</dl>', 'dusk')
+    return body + facts(p)
+
+
+def tool(k):
+    p = products[k]
+    film = f'<video id="trailer" controls playsinline preload="none" poster="../{p.get("poster", p["preview"])}" src="../{p["trailer"]}" aria-label="{p["name"]} demo"></video>' if p.get('trailer') else f'<img src="../{p["preview"]}" alt="{p["name"]} preview">'
+    body = f'<section class="intro" style="--accent:{p.get("accent", "#5a3fc0")}"><div class="wrap"><div><p class="kind">{p["category"]}</p><h1>{p["name"]}</h1><p class="lead">{p.get("detail", p["description"])}</p><div class="actions">{offer(p, "", True)}</div><p class="fit">{p.get("fit", "")}</p></div>{film}</div></section>'
+    if p.get('gallery'): body += section('skies', p.get('galleryTitle', 'Explore the collection'), gallery(p, True), 'dusk')
+    if p.get('themes'): body += section('try', 'One screen, three themes', f'<div class="demo">{themes(p, "../")}</div>', 'dusk')
+    return body + section('features', 'What it does', rows(p), 'dusk') + facts(p)
+
+
+def goodnight(prefix):
+    if 'moon-spirit' not in spirits: return ''
+    return f'<div class="sleep"><img loading="lazy" width="1920" height="1080" src="{prefix}media/moon-spirit/sleep.webp" alt="Moon Spirit asleep in a crescent moon while small wisps keep watch"></div>'
+
+
+for k in order:
+    p = products[k]
+    more = ''.join(f'<a href="../{o}/"><img loading="lazy" width="1280" height="720" src="../{products[o]["preview"]}" alt=""><b>{products[o]["name"]}</b></a>' for o in p.get('related', []) if o in products)
+    more = section('more', 'More from the same sky', f'<div class="more-grid">{more}</div>', 'dusk') if more else ''
+    write(k + '/', f'{p["name"]} | {p["category"]} | Whispering Bard', p, (character if k in spirits else tool)(k) + more, goodnight('../'))
+
+home = ''
+if spirits:
+    films = ''.join(scene(k, '', i == 0, f'<h2>{products[k]["name"]}</h2><p class="lead">{products[k]["description"]}</p><div class="actions">{offer(products[k], k + "/")}</div>') for i, k in enumerate(spirits))
+    home += f'<div class="select" id="spirits"><h1>Pick a spirit for your Unity game</h1>{films}{dial("", spirits[0])}<button class="motion" hidden>Pause video</button>{clouds("var(--cloud)", "var(--dawn)")}</div>'
+    p = products[spirits[0]]
+    pair = 'media/sun-spirit/pair.webp'
+    home += section('inside', 'Every spirit arrives ready to play', f'<div class="pair"><img loading="lazy" width="1920" height="1080" src="{pair}" alt="Sun Spirit and the living shadow side by side"><div><p>Drop the prefab into your scene, point your controller at it, and start a skill with one line of C#. Each spirit brings 28 animation clips, and the hair and clothes move with your own clips too.</p><pre><code>{escape(p["code"])}</code></pre><p>Made for Unity 6.3 LTS or newer with URP.</p></div></div>', 'dawn')
+    wall = ''.join(f'<li><a href="{k}/#skills"><img loading="lazy" width="1280" height="720" src="{s}" alt=""><b>{n}</b></a></li>' for k in spirits for f, s, n, *_ in products[k]['skills'])
+    home += section('all-skills', 'Twelve skills, three little stories' if len(spirits) == 3 else 'The skills', f'<ul class="wall">{wall}</ul>', 'dusk')
+if tools:
+    home += section('assets', 'Skies, screens and wings', ''.join(shelf(k) for k in tools), 'dusk', clouds('#a596ea', '#8371d8') if games else '')
+if games:
+    cards = ''
+    for g in games:
+        act = f'<a class="cta" href="{g["url"]}">Play on itch.io ↗</a>' if g['status'] == 'live' else '<span class="price">Coming soon</span>'
+        art = g.get('thumbnail', g['cover'])
+        show = f'<video controls playsinline preload="none" data-poster="{art}" src="{g["trailer"]}" aria-label="{g["name"]} gameplay"></video>' if g.get('trailer') else f'<img loading="lazy" src="{art}" alt="{g["name"]}">'
+        cards += f'<article class="game">{show}<div><h3>{g["name"]}</h3><p>{g["description"]}</p><div class="actions">{act}</div></div></article>'
+    home += section('games', 'Games to play tonight', f'<div class="games">{cards}</div>', 'late')
+write('', 'Whispering Bard | Anime characters, skies and UI for Unity', products[order[0]] if order else {'share': 'media/share.jpg'}, home, goodnight(''))
+
+for stale in (root / f.stem / 'index.html' for f in (root / '_products').glob('*.json') if (root / f.stem / 'index.html').is_file()):
+    if stale.parent.name not in products and base + stale.parent.name + '/' in stale.read_text():
+        emit(stale, '<!doctype html><meta name="robots" content="noindex"><a href="../">Whispering Bard</a>')
+emit(root / 'sitemap.xml', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n')

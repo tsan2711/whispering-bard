@@ -15,8 +15,8 @@ def serve(port):
             name=path[len(prefix):]
             if name.endswith('/') or not name:name+='index.html'
             file=ROOT/name
-            if not (name in ('index.html','site.css','themes.js','ink.js','sitemap.xml','cover.jpg','shot1-themes.jpg','shot2-screens.jpg','shot3-kit.jpg')
-                    or re.fullmatch(r'media/[\w./-]+\.(?:webp|jpg|png|mp4|svg|avif)',name)
+            if not (name in ('index.html','site.css','site.js','sitemap.xml','cover.jpg','shot1-themes.jpg','shot2-screens.jpg','shot3-kit.jpg')
+                    or re.fullmatch(r'media/[\w./-]+\.(?:webp|jpg|png|mp4|svg|avif|woff2)',name)
                     or (re.fullmatch('[a-z0-9-]+/index.html',name) and name.split('/')[0] in read()[0])):
                 return self.send_error(404)
             if not file.is_file() or file.resolve()!=file or '..' in name:return self.send_error(404)
