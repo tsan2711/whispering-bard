@@ -53,3 +53,9 @@ Games use cover instead of preview. Ambiguous inputs remain unmapped. Inspect ca
 - Fonts are self-hosted under the SIL Open Font License; the license texts sit next to them in `media/fonts/`.
 
 Local commits only after reviewing staged files. Publishing requires separate explicit owner approval.
+
+## The 3D home page
+
+`climb.js` drives the scroll and `media/world/` holds the scene. Rebuild with `sh tools/world/make.sh <work folder> [models]`; `models` also exports the meshes again from Blender. Characters are exported as posed, unrigged meshes because the packages are for sale. Without WebGL, with reduced motion or on slow machines the page keeps the films.
+
+The tip button and the Donate link appear once `_site.json` has a tip page in `support.url`.
