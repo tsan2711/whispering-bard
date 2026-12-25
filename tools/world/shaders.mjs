@@ -107,7 +107,7 @@ void main(){
 }`
 
 export const propVertex = `
-varying vec3 vN,vW,vI; varying vec4 vC; uniform float uTime,uWind;
+varying vec3 vN,vW,vI; varying vec4 vC; uniform float uTime,uWind; uniform vec4 uHand;
 void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vI=vec3(1.);
  #ifdef USE_INSTANCING
  p=instanceMatrix*p; n=mat3(instanceMatrix)*n;
@@ -118,6 +118,7 @@ void main(){ vec4 p=vec4(position,1.); vec3 n=normal; vI=vec3(1.);
  vec4 w=modelMatrix*p;
  #ifdef GRASS
  w.xz+=vec2(sin(uTime*2.1+w.x*1.7+w.z)+.5*sin(uTime*4.7+w.x*5.),cos(uTime*1.6+w.z*2.))*uWind*position.y;
+ vec2 away=w.xz-uHand.xz; float hand=uHand.w*exp(-dot(away,away)*2.6); w.xz+=normalize(away+1e-4)*hand*position.y*2.2; w.y-=hand*position.y*.55;
  #endif
  vW=w.xyz; vN=normalize(mat3(modelMatrix)*n); vC=vec4(1.);
  #ifdef USE_COLOR_ALPHA
@@ -191,11 +192,12 @@ void main(){ vec2 p=vUv*2.-1.; float r=length(p),a=atan(p.y,p.x)+uTime*.03,k=a/6
  #include <colorspace_fragment>
 }`
 export const wingFragment = `
-uniform float uTime,uShow; varying vec2 vUv; varying vec3 vW; ${noise}
+uniform float uTime,uShow,uTouch; varying vec2 vUv; varying vec3 vW; ${noise}
 void main(){ vec2 p=vUv; float x=abs(p.x),edge=smoothstep(.80,.93,x)+smoothstep(.05,.02,x)*step(p.y,.93); float cl=fbm(vec3(p*vec2(1.2,3.),uTime*.1)+floor(vW.y*0.));
  vec3 c=mix(vec3(.16,.20,.75),vec3(.62,.32,.92),smoothstep(.25,.7,cl)); c=mix(c,vec3(.40,.85,1.),smoothstep(.58,.85,cl)); c=mix(c,vec3(1.,.70,.90),smoothstep(.55,1.,p.y)*.6);
  vec2 k=p*vec2(9.,34.); float h=hash(vec3(floor(k),2.)); vec2 o=fract(k)-.5; c+=step(.80,h)*exp(-dot(o,o)*30.)*(.6+.4*sin(uTime*3.+h*70.));
  float vein=smoothstep(.10,.02,abs(fract(p.y*7.-x*1.8)-.5)*.5)*.25; c=mix(c,vec3(1.,.92,.68),clamp(edge+vein,0.,1.));
+ c+=uTouch*(vec3(.40,.34,.24)+vec3(.5,.45,.3)*exp(-pow((p.y-1.25+uTouch*1.25)*6.,2.)));
  gl_FragColor=vec4(c,mix(.72,1.,clamp(edge,0.,1.))*uShow);
  #include <colorspace_fragment>
 }`

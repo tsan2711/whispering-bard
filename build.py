@@ -6,7 +6,7 @@ from catalog import read
 
 root = Path(__file__).resolve().parent
 base = 'https://tsan2711.github.io/whispering-bard/'
-VER = 76
+VER = 77
 support = json.loads((root / '_site.json').read_text())['support']  # {"name": "Ko-fi", "url": "https://ko-fi.com/..."}; empty url hides every tip link
 if support['url'] and not re.fullmatch(r'https://(ko-fi\.com|(www\.)?buymeacoffee\.com|(www\.)?patreon\.com|(www\.)?paypal\.(com|me)|github\.com/sponsors)/[\w./@?=&-]+', support['url']): raise SystemExit('Unknown tip page in _site.json')
 products, order, games = read()
@@ -215,7 +215,7 @@ if spirits:
         return f'<section class="stop{klass}" id="{key}" data-stop="{n}" data-mood="{k.split("-")[0]}"><div class="view"><div class="film"><img loading="{"eager" if n == 0 else "lazy"}" width="1920" height="1080" src="{still}" alt="">{video}</div><div class="words">{words}</div></div></section>'
     faces = ''.join(f'<a href="#{"spirits" if i == 0 else k.split("-")[0]}" data-to="{i + 1}"><img width="104" height="104" src="{products[k]["thumbnail"]}" alt=""><span>{products[k]["name"].split()[0]}</span></a>' for i, k in enumerate(spirits))
     skills = lambda k: '<ul class="four">' + ''.join(f'<li><a href="{k}/#skills"><img loading="lazy" width="1280" height="720" src="{s}" alt=""><span>{n}</span></a></li>' for f, s, n, *_ in products[k]['skills']) + '</ul>'
-    home += stop(0, 'dawn', spirits[0], '<h1>Three little spirits for your Unity game</h1><p class="lead">Anime characters who live above the clouds, each with four big skills and a full set of moves.</p><div class="actions"><a class="cta" href="#spirits">Meet them</a></div>', ' first')
+    home += stop(0, 'dawn', spirits[0], '<h1>Three little spirits for your Unity game</h1><p class="lead">Anime characters who live above the clouds, each with four big skills and a full set of moves.</p><div class="actions"><a class="cta" href="#spirits">Meet them</a></div><p class="hint" aria-hidden="true">Drag the wings. Tap the houses. Everything here moves.</p>', ' first')
     home += ''.join(stop(i + 1, 'spirits' if i == 0 else k.split('-')[0], k, f'<h2>{products[k]["name"]}</h2><p class="lead">{products[k]["description"]}</p><div class="actions">{offer(products[k], k + "/")}</div>{skills(k)}') for i, k in enumerate(spirits))
     home = f'<div class="world" id="world" aria-hidden="true"></div><div class="journey">{home}<nav class="climb" aria-label="Spirits">{faces}</nav><button class="motion" hidden>Pause motion</button></div><div class="ground">{clouds("#a99cf0", "var(--dawn)")}'
     p = products[spirits[0]]

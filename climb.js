@@ -42,7 +42,7 @@ async function start() {
   root.classList.add('sky3d')
   if (scrollY > 9) scrollBy({top: at.getBoundingClientRect().top - from, behavior: 'instant'})
   try {
-    const {open} = await import('./media/world/world.js?v=1')
+    const {open} = await import('./media/world/world.js?v=2')
     world = await open(host, {phone: innerWidth < 760, onSlow: plain})
     const {place, low} = read(); world.jump(low < 0 ? 4 : place); world.freeze(!playing)
     for (const s of stops) film(s)
@@ -52,8 +52,19 @@ async function start() {
 
 addEventListener('scroll', sync, {passive: true}); addEventListener('resize', sync)
 document.addEventListener('visibilitychange', () => { sync(); stops.forEach(film) })
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse') world?.point(e.clientX, e.clientY) }, {passive: true})
-document.addEventListener('click', e => { if (world && e.target.closest('.stop') && !e.target.closest('a,button') && !getSelection().toString()) world.tap(e.clientX, e.clientY) })
+// Hands on the models: a tap pokes, a sideways drag pulls or turns, the mouse brushes past.
+const open3d = e => world && e.isPrimary !== false && e.target.closest?.('.stop') && !e.target.closest('a,button')
+let hold = null
+document.addEventListener('pointerdown', e => { if (!open3d(e) || e.button) return; hold = {id: e.pointerId, x: e.clientX, y: e.clientY, far: false, on: world.grab(e.clientX, e.clientY)}; root.classList.toggle('holding', hold.on) })
+document.addEventListener('mousedown', e => { if (hold?.on) e.preventDefault() })
+addEventListener('pointermove', e => {
+  if (!world) return
+  if (hold && e.pointerId === hold.id) { hold.far ||= Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 7; world.drag(e.clientX, e.clientY) }
+  else if (e.pointerType === 'mouse') world.point(e.clientX, e.clientY)
+}, {passive: true})
+const letGo = tapped => e => { if (!hold || e.pointerId !== hold.id) return; world?.drop(); if (tapped && !hold.far && world && !getSelection().toString()) world.tap(e.clientX, e.clientY); hold = null; root.classList.remove('holding') }
+addEventListener('pointerup', letGo(true)); addEventListener('pointercancel', letGo(false))
+host.addEventListener('hold', e => root.classList.toggle('over3d', e.detail === 'over'))
 button.addEventListener('click', () => { playing = !playing; button.textContent = playing ? 'Pause motion' : 'Play motion'; world?.freeze(!playing); stops.forEach(film) })
 button.textContent = playing ? 'Pause motion' : 'Play motion'; button.hidden = false
 reduced.addEventListener('change', () => { if (reduced.matches) { playing = false; button.textContent = 'Play motion'; plain() } else location.reload() })

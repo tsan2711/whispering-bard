@@ -64,6 +64,9 @@ section{padding-block:clamp(56px,7vw,104px);scroll-margin-top:0}
 .motion:hover{background:var(--ink)}
 .clouds{position:absolute;z-index:2;left:0;right:0;bottom:-1px;width:100%;height:96px;pointer-events:none;overflow:visible}
 
+/* models answer a hand */
+.sky3d .stop{touch-action:pan-y}.over3d .stop{cursor:grab}.holding,.holding .stop{cursor:grabbing;user-select:none;-webkit-user-select:none}
+.hint{display:none;margin:18px 0 0;font-weight:800;color:var(--gold);text-shadow:0 1px 5px #1c1450}.ready3d .hint{display:block}
 /* the climb: one sky behind the page, three visits, one goodnight */
 .world{position:fixed;inset:0;height:100lvh;z-index:0;background:#f6a9c4;opacity:0;transition:opacity 1s}
 .world canvas{display:block;width:100%;height:100%}

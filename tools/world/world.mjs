@@ -1,11 +1,12 @@
 // The sky the spirits live in. Built by tools/world/make.sh into media/world/world.js.
 import {
   AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, InstancedMesh, Mesh, NormalBlending, Object3D, PerspectiveCamera, PlaneGeometry,
-  Points, Raycaster, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer, MathUtils
+  Points, Raycaster, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3, Vector4, WebGLRenderer, MathUtils
 } from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import * as S from './shaders.mjs'
+import {Plume, Spring, Toy} from './touch.mjs'
 
 const here = new URL('.', import.meta.url).href
 const C = hex => new Color(hex)
@@ -27,7 +28,7 @@ for (const m of MOODS) for (const k of COLOURS) m[k] = C(m[k])
 const u = {
   uTime: {value: 0}, uZenith: {value: C(0)}, uMidSky: {value: C(0)}, uHaze: {value: C(0)}, uSunGlow: {value: C(0)}, uTop: {value: C(0)}, uMid: {value: C(0)}, uLow: {value: C(0)}, uGoldRim: {value: C(0)},
   uPropShade: {value: C(0)}, uPropLight: {value: C(0)}, uRimLight: {value: C(0)}, uNightTint: {value: C(0)}, uStars: {value: 0}, uDisc: {value: 0}, uGalaxy: {value: 0}, uNight: {value: 0}, uFar: {value: 34},
-  uSunAt: {value: V(-.34, .075, -1).normalize()}, uGalaxyAt: {value: V(.02, .40, -1).normalize()}, uSunDir: {value: V(-.52, .55, .66).normalize()}, uAspect: {value: 1}, uScale: {value: 800}
+  uSunAt: {value: V(-.34, .075, -1).normalize()}, uGalaxyAt: {value: V(.02, .40, -1).normalize()}, uSunDir: {value: V(-.52, .55, .66).normalize()}, uAspect: {value: 1}, uScale: {value: 800}, uHand: {value: new Vector4(0, 0, 0, 0)}
 }
 const SLOT = {zenith: 'uZenith', mid: 'uMidSky', haze: 'uHaze', glow: 'uSunGlow', top: 'uTop', cloud: 'uMid', low: 'uLow', gold: 'uGoldRim', shade: 'uPropShade', light: 'uPropLight', rim: 'uRimLight', tint: 'uNightTint', stars: 'uStars', disc: 'uDisc', galaxy: 'uGalaxy', night: 'uNight'}
 function mood(at) {
@@ -107,10 +108,11 @@ export class Spirit {
       const keys = mesh.morphTargetDictionary, w = mesh.morphTargetInfluences
       if (w) { w.fill(0); if ('EYE_Close' in keys) this.lids.push([w, keys.EYE_Close, keys.EYE_Joy]); if ('MTH_Joy' in keys) this.smiles.push([w, keys.MTH_Joy, keys.MTH_Fun]) }
     }
-    this.body = new Mesh(new SphereGeometry(.62, 8, 6), new ShaderMaterial({visible: false})); this.body.position.y = .8; this.body.spirit = this; this.root.add(this.body)
+    this.body = new Mesh(new SphereGeometry(.62, 8, 6), new ShaderMaterial({visible: false})); this.body.position.y = .8; this.body.scale.set(.6, 1.28, .5); this.turn = 0; this.turning = 0; this.tilt = 0; this.body.spirit = this; this.root.add(this.body)
     this.want = new Vector2(); this.joy = 0; this.shut = 0; this.next = 2 + rnd() * 3; this.hop = 9; this.sleepy = id === 'moon' ? 1 : 0; this.base = V(); this.spin = 0
   }
   greet() { this.hop = 0; this.awake = 7 }
+  drag(dx) { this.turn += dx * 5; this.turning = this.turning * .7 + dx * 90; this.awake = 7; this.idle = 0 }
   update(t, dt, eye, pointer) {
     this.hop += dt; this.awake = Math.max(0, (this.awake || 0) - dt)
     const glad = this.hop < 3 ? 1 : 0, asleep = this.sleepy && !this.awake ? 1 : 0, ease = 1 - Math.exp(-dt * 5)
@@ -124,10 +126,12 @@ export class Spirit {
     asleep ? this.want.set(.16 + Math.sin(t * .5) * .03, -.24 + Math.sin(t * .9) * .025) : this.want.set(clamp(pointer.x * .75 + eye.x, -.75, .75), clamp(pointer.y * .38 + eye.y, -.34, .4))
     this.at.uLook.value.lerp(this.want, 1 - Math.exp(-dt * 4.5))
     this.at.uWave.value = this.id === 'sun' ? Math.sin(t * 5.2) * .24 * smoothstep(Math.sin(t * .8), -.4, .2) + this.joy * Math.sin(t * 11) * .10 : Math.sin(t * 1.1) * .05 + this.joy * Math.sin(t * 9) * .14
+    // Turned by hand, a spirit keeps going, then comes back round to face you.
+    if (!this.held) { this.idle = (this.idle || 0) + dt; this.turn += this.turning * dt; this.turning *= Math.exp(-dt * 1.6); if (this.idle > 2.5) { this.turn -= Math.round(this.turn / Math.PI / 2) * Math.PI * 2; this.turn *= Math.exp(-dt * 2.4) } } else this.turning *= Math.exp(-dt * 9)
     const h = this.hop, jump = h < .62 ? Math.sin(h / .62 * Math.PI) * .30 : h > .7 && h < 1.1 ? Math.sin((h - .7) / .4 * Math.PI) * .10 : 0
     this.at.uPush.value.set(0, jump * 1.4 * Math.cos(Math.min(h, .62) / .62 * Math.PI), 0)
     this.root.position.copy(this.base); this.root.position.y += jump + (this.float || 0) * Math.sin(t * 1.15)
-    this.root.rotation.y = this.spin + Math.sin(t * .4) * .04 + (h < .62 && this.id === 'star' ? smoothstep(h, 0, .62) * Math.PI * 2 : 0); this.root.rotation.z = (this.float || 0) * .35 * Math.sin(t * .9)
+    this.root.rotation.y = this.spin + this.turn + Math.sin(t * .4) * .04 + (h < .62 && this.id === 'star' ? smoothstep(h, 0, .62) * Math.PI * 2 : 0); this.root.rotation.z = this.tilt + (this.float || 0) * .35 * Math.sin(t * .9)
     this.root.updateMatrixWorld(true)
   }
 }
@@ -166,16 +170,17 @@ function motes(kind, count, size, center, spread, flow, additive) {
 }
 
 function wings() {
-  const g = new Group(), mat = flat(S.wingFragment)
+  const g = new Group()
   // Each feather: a long petal, from the shoulder out. Angle, length, width.
   for (const side of [-1, 1]) [[72, 1.75, .30], [52, 1.95, .33], [32, 1.70, .30], [12, 1.32, .25], [-12, .98, .20], [-32, .70, .15]].forEach(([a, l, w], i) => {
     const n = 18, pos = [], uv = [], index = []
     for (let k = 0; k <= n; k++) for (const s of [-1, 0, 1]) { const t = k / n, half = w * Math.sin(Math.PI * Math.min(1, t ** .8)) ** .8 * (1 - .25 * t); pos.push(s * half, t * l, -.10 * t * t * l + Math.abs(s) * .03); uv.push(s, t) }
     for (let k = 0; k < n; k++) for (const s of [0, 1]) { const q = k * 3 + s; index.push(q, q + 1, q + 3, q + 1, q + 4, q + 3) }
     const b = new BufferGeometry(); b.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3)); b.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2)); b.setIndex(index)
-    const f = new Mesh(b, mat); f.userData = {side, a: MathUtils.degToRad(90 - a), i}; f.position.set(side * .05, .92, -.17 - i * .012); f.renderOrder = -1; g.add(f)
+    const f = new Mesh(b, flat(S.wingFragment, {uniforms: {...u, uShow: {value: 1}, uTouch: {value: 0}}})); f.userData = {side, a: MathUtils.degToRad(90 - a), i}; f.position.set(side * .05, .92, -.17 - i * .012); f.renderOrder = -1; g.add(f)
   })
-  g.update = (t, joy) => { for (const f of g.children) { const {side, a, i} = f.userData; f.rotation.z = -side * (a + Math.sin(t * 1.5 - i * .35) * .05 - joy * .12); f.rotation.y = side * (.30 + Math.sin(t * 1.5 - i * .3) * .12) } }
+  const plume = g.plume = new Plume([...g.children])
+  g.update = (t, joy, dt) => { plume.step(dt); for (const f of g.children) { const {side, a, i} = f.userData; f.rotation.z = -side * (a + Math.sin(t * 1.5 - i * .35) * .05 - joy * .12) + f.bend.x; f.rotation.y = side * (.30 + Math.sin(t * 1.5 - i * .3) * .12) - f.bend.x * .35 } }
   return g
 }
 
@@ -193,7 +198,11 @@ export async function open(host, {phone, onSlow}) {
   const sky = new Mesh(new SphereGeometry(1, 48, 32), new ShaderMaterial({uniforms: u, vertexShader: S.skyVertex, fragmentShader: S.skyFragment, side: BackSide, depthWrite: false})); sky.frustumCulled = false; sky.renderOrder = -9; scene.add(sky)
   scene.add(sea(phone ? .72 : 1)); await sleep(0)
 
-  const plain = prop(), blossom = prop({tint: '#ffe4ff', boost: 1.5}), put = (name, x, y, z, s = 1, turn = 0, mat = plain) => { const m = new Mesh(kit[name], mat); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = turn; scene.add(m); m.updateMatrixWorld(); return m }
+  const plain = prop(), put = (name, x, y, z, s = 1, turn = 0, mat = plain) => { const m = new Mesh(kit[name], mat); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = turn; scene.add(m); m.updateMatrixWorld(); return m }
+  const toys = [], toy = (m, o) => { toys.push(new Toy(m, o)); return m }, own = o => { const mat = prop(o); return [mat, mat.uniforms.uGlow] }
+  const lit = (name, x, y, z, s, turn, o, how) => { const [mat, light] = own(o); return toy(put(name, x, y, z, s, turn, mat), {light, ...how}) }
+  const ROOF = {squash: .5, sway: .05, sparks: 18, tap: 'home'}, TREE = {sway: .26, squash: .22, sparks: 40}, ISLE = {spin: 'y', dip: 2.4, sparks: 16, dust: 2}, HALL = {squash: .28, sparks: 40, dust: 3}
+  const PINK = {tint: '#ffe4ff', boost: 1.5}, COSY = {boost: 1.12, lift: .12}
   const floats = [], drift = (m, by = .25, pace = .4) => { floats.push({m, y: m.position.y, by, pace, at: rnd(0, 9)}); return m }
   const ray = new Raycaster(), ground = (island, x, z) => { ray.set(V(x, island.position.y + 30, z), V(0, -1, 0)); const hits = ray.intersectObject(island); const top = island.position.y + .5 * island.scale.x + .15, hit = hits.find(h => h.point.y < top); return hit ? hit.point.y : null }
   const lawn = (island, at, r, count, clear) => {
@@ -207,31 +216,31 @@ export async function open(host, {phone, onSlow}) {
   const isle = put('Clearing', 0, -.05, -.4, 1.25, 2.9); sun.base.set(0, ground(isle, 0, 0) ?? 0, 0)
   lawn(isle, sun.base, 3.6, phone ? 240 : 420, .22)
   const treeAt = (x, z) => ground(isle, x, z) ?? sun.base.y
-  put('StarTree', 1.75, treeAt(1.75, -1.7), -1.7, 1.15, .6, blossom); put('StarTree', -2.5, treeAt(-2.5, -1.9), -1.9, .8, 2, blossom); for (const [x, z, s] of [[.75, .55, 1.1], [1.05, .1, .9], [-.8, .7, 1], [1.5, -.5, 1.2], [-1.2, .2, .8]]) put('Lily', x, treeAt(x, z), z, s, x * 9)
-  const village = put('Isle', 24, -1.5, -40, .95, .5); for (const [n, x, z, t] of [['HousePeach', 19, -34, .4], ['HouseMint', 26, -36, -.3], ['HouseLilac', 31, -41, -.5]]) put(n, x, (ground(village, x, z) ?? -1.5) - .1, z, .8, t)
-  drift(put('Islet', -15, 3.4, -24, .9, 1)); put('Temple', -30, -1, -62, 1.05, .3); put('Isle', -30, -1.4, -62, .9, 2)
-  drift(put('Islet', 9, 5.6, -30, .55, 4), .35)
+  lit('StarTree', 1.75, treeAt(1.75, -1.7), -1.7, 1.15, .6, PINK, TREE); lit('StarTree', -2.5, treeAt(-2.5, -1.9), -1.9, .8, 2, PINK, TREE); for (const [x, z, s] of [[.75, .55, 1.1], [1.05, .1, .9], [-.8, .7, 1], [1.5, -.5, 1.2], [-1.2, .2, .8]]) lit('Lily', x, treeAt(x, z), z, s, x * 9, {}, {sway: .55, squash: .5, sparks: 12, dust: .5})
+  const village = put('Isle', 24, -1.5, -40, .95, .5); for (const [n, x, z, t] of [['HousePeach', 19, -34, .4], ['HouseMint', 26, -36, -.3], ['HouseLilac', 31, -41, -.5]]) lit(n, x, (ground(village, x, z) ?? -1.5) - .1, z, .8, t, {}, {...ROOF, dust: 3})
+  drift(lit('Islet', -15, 3.4, -24, .9, 1, {}, ISLE)); lit('Temple', -30, -1, -62, 1.05, .3, {}, HALL); put('Isle', -30, -1.4, -62, .9, 2)
+  drift(lit('Islet', 9, 5.6, -30, .55, 4, {}, ISLE), .35)
 
   // Starlight: the great wheel, the observatory and passing planets.
   const [sx, sy, sz] = HOME[1].toArray(), rock = put('Clearing', sx, sy - 1.5, sz - .3, 1.0, 2.9); star.base.set(sx, sy, sz); star.float = .07
   lawn(rock, V(sx, sy - 1.4, sz), 2.9, phone ? 120 : 220, 0)
-  const wheel = new Mesh(new PlaneGeometry(5.6, 5.6), flat(S.wheelFragment)); wheel.position.set(sx, sy + 1.05, sz - 1.7); wheel.renderOrder = -3; scene.add(wheel)
+  const wheel = new Mesh(new PlaneGeometry(5.6, 5.6), flat(S.wheelFragment)); wheel.position.set(sx, sy + 1.05, sz - 1.7); wheel.renderOrder = -3; scene.add(wheel); toy(wheel, {spin: 'z', sparks: 40, dust: 1.6}); wheel.ring = true
   const wing = wings(); star.root.add(wing)
-  const planet = (x, y, z, r, tint) => { const m = drift(put('Planet', sx + x, sy + y, sz + z, r, 0, prop({tint, lift: .1, glow: .12})), .3, .25); m.rotation.z = .4; return m }
+  const planet = (x, y, z, r, tint) => { const m = drift(lit('Planet', sx + x, sy + y, sz + z, r, 0, {tint, lift: .1, glow: .12}, null), .3, .25); m.rotation.z = .4; toys.pop(); return toy(m, {spin: 'y', squash: .35, dip: 1.5, light: m.material.uniforms.uGlow, sparks: 30, dust: 2}) }
   const pink = planet(-7.4, 5.2, -15, 1.75, '#ffb0c8'), hoop = new Mesh(kit.Ring, prop({tint: '#fff', lift: .5, glow: .2})); hoop.scale.setScalar(1.05); pink.add(hoop); hoop.rotation.x = .35
   planet(8.4, 3.6, -13, .62, '#ffd59a'); planet(3.9, 6.4, -20, .9, '#9ad8ff')
-  const tower = put('Isle', sx - 15, sy - 1, sz - 34, .62, 1.1); put('Tower', sx - 15, (ground(tower, sx - 15, sz - 34) ?? sy) - .2, sz - 34, .85, .5)
-  put('Isle', sx + 17, sy + 1.5, sz - 40, .60, 4); put('Gate', sx + 17, sy + 1.5, sz - 40, .72, -.35)
-  for (const [x, z, s] of [[-1.5, -.9, .8], [1.7, -1, .65], [1.95, .2, .4]]) { const y = ground(rock, sx + x, sz + z); if (y !== null) put('Crystals', sx + x, y - .75 * s, sz + z, s, x * 3, prop({glow: .35})) }
+  const tower = put('Isle', sx - 15, sy - 1, sz - 34, .62, 1.1); lit('Tower', sx - 15, (ground(tower, sx - 15, sz - 34) ?? sy) - .2, sz - 34, .85, .5, {}, HALL)
+  put('Isle', sx + 17, sy + 1.5, sz - 40, .60, 4); lit('Gate', sx + 17, sy + 1.5, sz - 40, .72, -.35, {}, HALL)
+  for (const [x, z, s] of [[-1.5, -.9, .8], [1.7, -1, .65], [1.95, .2, .4]]) { const y = ground(rock, sx + x, sz + z); if (y !== null) lit('Crystals', sx + x, y - .75 * s, sz + z, s, x * 3, {glow: .35}, {squash: .6, sparks: 24}) }
 
   // Moonlight: a cradle in front of the moon, sleepy houses below.
   const [mx, my, mz] = HOME[2].toArray(); moon.base.set(mx, my, mz); moon.float = .06; moon.spin = .12
-  const disc = new Mesh(new PlaneGeometry(1, 1), flat(S.moonFragment)); disc.scale.setScalar(33); disc.position.set(mx + .8, my + 2.6, mz - 26); disc.renderOrder = -6; scene.add(disc)
-  const cradle = new Mesh(kit.Crescent, prop({tint: '#cfc0f6', lift: .15, glow: .10})); cradle.scale.setScalar(.92); cradle.rotation.z = Math.PI / 2; const nest = new Group(); nest.add(cradle); cradle.position.set(0, .60, -.22); nest.position.set(mx, my - .30, mz - .05); scene.add(nest)
-  const cosy = prop({boost: 1.12, lift: .12}), town = (x, y, z, s, turn, homes) => { const i = put('Isle', mx + x, my + y, mz + z, s, turn); for (const [n, a, b, k, t] of homes) { const px = mx + x + a, pz = mz + z + b, h = ground(i, px, pz); if (h !== null) put(n, px, h - .1, pz, k, t, n === 'StarTree' ? blossom : cosy) } return i }
+  const disc = new Mesh(new PlaneGeometry(1, 1), flat(S.moonFragment)); disc.scale.setScalar(33); disc.position.set(mx + .8, my + 2.6, mz - 26); disc.renderOrder = -6; scene.add(disc); disc.moon = true; const swell = new Spring(60, 5), sway = new Spring(22, 1.6)
+  const cradle = new Mesh(kit.Crescent, prop({tint: '#cfc0f6', lift: .15, glow: .10})); cradle.scale.setScalar(.92); cradle.rotation.z = Math.PI / 2; const nest = new Group(); nest.add(cradle); cradle.position.set(0, .60, -.22); nest.position.set(mx, my - .30, mz - .05); scene.add(nest); cradle.cradle = true
+  const town = (x, y, z, s, turn, homes) => { const i = put('Isle', mx + x, my + y, mz + z, s, turn); for (const [n, a, b, k, t] of homes) { const px = mx + x + a, pz = mz + z + b, h = ground(i, px, pz); if (h !== null) n === 'StarTree' ? lit(n, px, h - .1, pz, k, t, PINK, {...TREE, dust: 1.6}) : lit(n, px, h - .1, pz, k, t, COSY, {...ROOF, dust: 1.6}) } return i }
   town(-13.5, -3.6, -13, .42, .4, [['HouseLilac', -2.4, 1, .75, .5], ['HousePeach', 1.6, .4, .62, -.2], ['StarTree', 3.9, 1.6, 1.3, 0]])
   town(13, -3.4, -10, .40, 2.2, [['HouseMint', -1.6, .6, .7, -.5], ['HouseLilac', 2.2, 0, .6, -.2], ['StarTree', -4, 1.4, 1.2, 1]])
-  drift(put('Islet', mx - 8.5, my + 5.5, mz - 19, .5, 1), .3); drift(put('Islet', mx + 11, my + 6.8, mz - 21, .42, 3), .3)
+  drift(lit('Islet', mx - 8.5, my + 5.5, mz - 19, .5, 1, {}, ISLE), .3); drift(lit('Islet', mx + 11, my + 6.8, mz - 21, .42, 3, {}, ISLE), .3)
 
   // Real cloud lumps beside the path, so the climb passes through something.
   for (const [name, n] of [['CloudA', 14], ['PuffA', phone ? 4 : 9], ['CloudB', 12]]) {
@@ -247,9 +256,9 @@ export async function open(host, {phone, onSlow}) {
   const COUNT = 90, lamps = new InstancedMesh(kit.Lantern, prop({glow: .9, lift: .7}), COUNT), lamp = [], d = new Object3D(); lamps.frustumCulled = false; scene.add(lamps)
   const release = (x, y, z) => { const l = lamp.reduce((a, b) => b.born < a.born ? b : a); Object.assign(l, {x, y, z, born: u.uTime.value, k: rnd(), up: rnd(.35, .7)}) }
   for (let i = 0; i < COUNT; i++) lamp.push({x: mx + rnd(-15, 15), y: my + rnd(-4, 0), z: mz + rnd(-17, 4), born: i < 42 ? -rnd(0, 26) : -99, k: rnd(), up: rnd(.25, .6)})
-  const spark = {p: Array.from({length: 40}, () => ({at: V(), v: V(), life: 0})), mesh: null}; { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(120), 3)); g.setAttribute('life', new BufferAttribute(new Float32Array(40), 1))
-    spark.mesh = new Points(g, new ShaderMaterial({uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: 'attribute float life; varying float vL; uniform float uScale; void main(){ vL=life; vec4 v=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; gl_PointSize=.22*life*uScale/-v.z; }', fragmentShader: 'varying float vL; void main(){ vec2 p=gl_PointCoord*2.-1.; float s=max(exp(-abs(p.x)*20.)*exp(-abs(p.y)*4.),exp(-abs(p.y)*20.)*exp(-abs(p.x)*4.))+exp(-dot(p,p)*8.)*.6; gl_FragColor=vec4(1.,.90,.62,s*smoothstep(0.,.3,vL)); }'})); spark.mesh.frustumCulled = false; spark.mesh.renderOrder = 9; scene.add(spark.mesh) }
-  const burst = at => { for (const p of spark.p) { p.at.copy(at); p.v.set(rnd(-1, 1), rnd(-.3, 1.4), rnd(-.5, 1)).normalize().multiplyScalar(rnd(.8, 2.6)); p.life = rnd(.7, 1.1) } }
+  const spark = {p: Array.from({length: 160}, () => ({at: V(), v: V(), life: 0, size: 1})), next: 0, mesh: null}; { const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(480), 3)); g.setAttribute('life', new BufferAttribute(new Float32Array(160), 1))
+    spark.mesh = new Points(g, new ShaderMaterial({uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending, vertexShader: 'attribute float life; varying float vL; uniform float uScale; void main(){ vL=life; vec4 v=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*v; gl_PointSize=.22*life*uScale/-v.z; }', fragmentShader: 'varying float vL; void main(){ vec2 p=gl_PointCoord*2.-1.; float s=max(exp(-abs(p.x)*20.)*exp(-abs(p.y)*4.),exp(-abs(p.y)*20.)*exp(-abs(p.x)*4.))+exp(-dot(p,p)*8.)*.6; gl_FragColor=vec4(1.,.90,.62,s*smoothstep(0.,.3,vL)*min(1.,vL*3.)); }'})); spark.mesh.frustumCulled = false; spark.mesh.renderOrder = 9; scene.add(spark.mesh) }
+  const burst = (at, count = 40, size = 1) => { for (let i = 0; i < count; i++) { const p = spark.p[spark.next = (spark.next + 1) % 160]; p.at.copy(at); p.v.set(rnd(-1, 1), rnd(-.3, 1.4), rnd(-.5, 1)).normalize().multiplyScalar(rnd(.8, 2.6) * size); p.life = rnd(.7, 1.1); p.size = size } }
 
   // Camera stops: opening view, three visits, and the goodnight view. [eye, target, field of view]
   const near = [
@@ -268,8 +277,10 @@ export async function open(host, {phone, onSlow}) {
     t.copy(b); e.copy(a).sub(b).multiplyScalar(back).add(b); if (tall && !k) { t.x -= .5; e.x -= .9 } return tall ? f + 6 : f
   }
   const still = {frozen: false}
-  let place = 0, aim = 0, shown = false, running = false, last = 0, raf = 0, slow = 0, frames = 0, spent = 0
-  let before = 0, held = false; const full = ratio
+  let place = 0, aim = 0, running = false, last = 0, raf = 0, slow = 0, frames = 0, spent = 0
+  let before = 0, kept = false; const full = ratio
+  let held = null, grip = 0, over = null, moved = null, handAt = 0
+  const now = V()
   const pointer = new Vector2(), soft = new Vector2(), looks = V()
   function frame(now) {
     raf = running ? requestAnimationFrame(frame) : 0
@@ -278,8 +289,8 @@ export async function open(host, {phone, onSlow}) {
     if (gap < 250 && ++frames > 20) { spent += gap; if (frames === 80) { // a second of real frames decides the resolution, or the films
       const mean = spent / 60; frames = spent = 0
       // A browser saving battery holds 30 frames whatever we draw: if fewer pixels do not help, give them back.
-      if (before && mean > before * .9 && mean < 42) { ratio = full; held = true; before = 0; renderer.setPixelRatio(ratio); size() }
-      else if (mean > 24 && ratio > 1 && !held) { before = mean; ratio = Math.max(1, ratio * .75); renderer.setPixelRatio(ratio); size() }
+      if (before && mean > before * .9 && mean < 42) { ratio = full; kept = true; before = 0; renderer.setPixelRatio(ratio); size() }
+      else if (mean > 24 && ratio > 1 && !kept) { before = mean; ratio = Math.max(1, ratio * .75); renderer.setPixelRatio(ratio); size() }
       else if (mean > 42 && ++slow > 2) onSlow()
     } }
   }
@@ -294,12 +305,13 @@ export async function open(host, {phone, onSlow}) {
     if (tall) camera.setViewOffset(width, height, 0, height * (place > 3 ? lerp(-.07, .17, words) : lerp(.21, .17, words)), width, height); else camera.setViewOffset(width, height, -width * lerp(.10, .19, words) * (1 - smoothstep(place, 3, 4)), -height * .11 * smoothstep(place, 3, 4), width, height)
     mood(clamp(place - 1, 0, 2) + clamp(place - 3, 0, 1)); u.uFar.value = lerp(40, 30, clamp(place - 1, 0, 1))
     spirits.forEach((s, n) => { s.root.visible = Math.abs(place - n - 1) < (n ? 1 : 1.3); if (!s.root.visible) return; looks.copy(eye).sub(s.base); s.update(t, dt, {x: clamp(Math.atan2(looks.x, looks.z) - s.spin, -.5, .5) * .7, y: .02}, soft) })
-    wing.update(t, star.joy); wheel.material.uniforms.uShow.value = 1 - smoothstep(place, 2.4, 2.9); wheel.visible = place > .9 && place < 2.95; petals.visible = place < 1.95; dust.visible = place > 1.05 && place < 2.95; wisps.visible = place > 2.1
-    disc.quaternion.copy(camera.quaternion); disc.material.uniforms.uShow.value = smoothstep(place, 1.9, 2.6); disc.visible = place > 1.9
-    nest.position.y = my - .42 + Math.sin(t * 1.15 - .5) * .05; nest.rotation.z = Math.sin(t * .9) * .03
+    wing.update(t, star.joy, dt); reach(dt); wheel.material.uniforms.uShow.value = 1 - smoothstep(place, 2.4, 2.9); wheel.visible = place > .9 && place < 2.95; petals.visible = place < 1.95; dust.visible = place > 1.05 && place < 2.95; wisps.visible = place > 2.1
+    disc.quaternion.copy(camera.quaternion); disc.scale.setScalar(33 * (1 + swell.step(dt) * .06)); moon.tilt = sway.step(dt) * .22; disc.material.uniforms.uShow.value = smoothstep(place, 1.9, 2.6); disc.visible = place > 1.9
+    nest.position.y = my - .42 + Math.sin(t * 1.15 - .5) * .05; nest.rotation.z = Math.sin(t * .9) * .03 + moon.tilt
     for (const o of floats) o.m.position.y = o.y + Math.sin(t * o.pace + o.at) * o.by
+    for (const o of toys) o.step(dt, o.mesh.position.y)
     lamps.visible = place > 2.2; if (lamps.visible) { lamp.forEach((l, n) => { const age = t - l.born; if (l.born > -90 && age > 30 && n < 42) Object.assign(l, {x: mx + rnd(-15, 15), y: my + rnd(-5, -2), z: mz + rnd(-17, 2), born: t}); d.position.set(l.x + Math.sin(age * .5 + l.k * 9) * .4, l.y + age * l.up, l.z); d.rotation.y = age * .6 + l.k * 6; d.scale.setScalar((.45 + l.k * .4) * smoothstep(age, 0, .8) * (1 - smoothstep(age, 22, 29)) + 1e-4); d.updateMatrix(); lamps.setMatrixAt(n, d.matrix) }); lamps.instanceMatrix.needsUpdate = true }
-    const g = spark.mesh.geometry; spark.p.forEach((p, n) => { p.life = Math.max(0, p.life - dt * .9); p.v.y -= dt * 1.1; p.at.addScaledVector(p.v, dt); p.at.toArray(g.attributes.position.array, n * 3); g.attributes.life.array[n] = p.life }); g.attributes.position.needsUpdate = g.attributes.life.needsUpdate = true
+    const g = spark.mesh.geometry; spark.p.forEach((p, n) => { p.life = Math.max(0, p.life - dt * .9); p.v.y -= dt * 1.1 * p.size; p.at.addScaledVector(p.v, dt); p.at.toArray(g.attributes.position.array, n * 3); g.attributes.life.array[n] = p.life * p.size }); g.attributes.position.needsUpdate = g.attributes.life.needsUpdate = true
     renderer.render(scene, camera)
   }
   size(); host.append(renderer.domElement); new ResizeObserver(() => { size(); if (!running) draw(.001) }).observe(host)
@@ -307,16 +319,73 @@ export async function open(host, {phone, onSlow}) {
   if (renderer.compileAsync) await renderer.compileAsync(scene, camera)
   draw(.016)
   const touch = (x, y) => { const r = host.getBoundingClientRect(); return new Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2) }
+
+  // What is under the pointer: the nearest model that answers. A finger may miss by a little.
+  const parts = [...spirits.map(s => s.body), ...wing.children, ...toys.map(o => o.mesh), disc, cradle], lawnHit = V()
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true }
+  function pick(x, y) {
+    ray.setFromCamera(touch(x, y), camera)
+    for (const hit of ray.intersectObjects(parts.filter(shown), false)) {
+      if (hit.object.ring) { const r = Math.hypot(hit.uv.x - .5, hit.uv.y - .5); if (r < .33 || r > .49) continue }
+      if (hit.object.moon && Math.hypot(hit.uv.x - .5, hit.uv.y - .5) > .209) continue
+      if (hit.object.plume && Math.abs(hit.uv.x) > .97) continue
+      return hit
+    }
+    return null
+  }
+  const feel = (x, y) => { let hit = pick(x, y); if (!hit || hit.object.moon) for (const [a, b] of [[0, 9], [9, 0], [0, -9], [-9, 0], [0, 18], [16, 9], [-16, 9]]) { const h = pick(x + a, y + b); if (h && !h.object.moon) return h } if (!hit) ray.setFromCamera(touch(x, y), camera); return hit }
+  const lampAt = (x, y) => { // lanterns are small and moving: nearest one on screen
+    if (!lamps.visible) return null
+    const p = touch(x, y), q = V(); let best = null, near = 30 / height * 2
+    for (const l of lamp) { const age = u.uTime.value - l.born; if (l.born < -90 || age > 27) continue; q.set(l.x + Math.sin(age * .5 + l.k * 9) * .4, l.y + age * l.up, l.z).project(camera); if (q.z > 1) continue; const far = Math.hypot((q.x - p.x) * camera.aspect, q.y - p.y); if (far < near) { near = far; best = l } }
+    return best
+  }
+  const featherAngle = (f, x, y) => { // how far the pointer has pulled this feather from its rest
+    ray.setFromCamera(touch(x, y), camera); const p = ray.ray.origin.clone(), v = ray.ray.direction.clone(), inv = star.root.matrixWorld.clone().invert(); p.applyMatrix4(inv); v.transformDirection(inv)
+    if (Math.abs(v.z) < .05) return 0
+    p.addScaledVector(v, (f.position.z - p.z) / v.z).sub(f.position); let off = Math.atan2(-p.x, p.y) + f.userData.side * f.userData.a; while (off > Math.PI) off -= Math.PI * 2; while (off < -Math.PI) off += Math.PI * 2; return off
+  }
+  // Once a frame: brushing with the mouse, and the grass under it.
+  function reach(dt) {
+    handAt = Math.max(0, handAt - dt * .5); u.uHand.value.w += ((moved || handAt > 0 ? 1 : 0) * (handAt > 0) - u.uHand.value.w) * (1 - Math.exp(-dt * 7))
+    if (!moved || held) { moved = null; return }
+    const {x, y, dx} = moved; moved = null
+    const hit = pick(x, y), o = hit && hit.object
+    if (o && o.plume) o.plume.brush(o, -dx * 14); else if (o && o.toy && o !== over) o.toy.brush(Math.sign(dx) * .6); else if (o && o.cradle && o !== over) sway.v += dx * 4
+    over = o; host.dispatchEvent(new CustomEvent('hold', {detail: hit || lampAt(x, y) ? 'over' : ''}))
+    const lawns = place < 1.6 ? isle : null; if (lawns) { ray.setFromCamera(touch(x, y), camera); const g = ray.intersectObject(lawns)[0]; if (g) { u.uHand.value.set(g.point.x, g.point.y, g.point.z, u.uHand.value.w); handAt = 1 } }
+  }
   return {
-    go(v) { aim = v }, jump(v) { aim = place = v; if (!running) draw(.016) }, get place() { return place }, info: renderer.info, step: draw, get ratio() { return ratio },
+    go(v) { aim = v }, jump(v) { aim = place = v; if (!running) draw(.016) }, get place() { return place }, get turns() { return spirits.map(s => +s.turn.toFixed(2)) }, info: renderer.info, step: draw, get ratio() { return ratio },
     freeze(on) { still.frozen = on },
     run(on) { if (on === running) return; running = on; last = performance.now(); frames = spent = 0; if (on) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf) },
-    point(x, y) { pointer.copy(touch(x, y)) },
+    point(x, y) { const p = touch(x, y); moved = {x, y, dx: (moved ? moved.dx : 0) + p.x - pointer.x}; pointer.copy(p) },
+    pick(x, y) { const h = feel(x, y), o = h && h.object; return !o ? '' : o.spirit ? o.spirit.id : o.plume ? 'feather' : o.moon ? 'moon disc' : o.cradle ? 'cradle' : o.geometry === wheel.geometry ? 'wheel' : Object.keys(kit).find(k => kit[k] === o.geometry) },
+    // Take hold of what is there. True when a sideways drag will do something.
+    grab(x, y) {
+      const hit = feel(x, y); if (!hit) return false
+      const o = hit.object; held = o; pointer.copy(touch(x, y))
+      if (o.spirit) o.spirit.held = true
+      if (o.plume) grip = featherAngle(o, x, y) - o.bend.x
+      if (o.toy) o.toy.held = true
+      return !o.moon
+    },
+    drag(x, y) {
+      if (!held) return; const p = touch(x, y), dx = (p.x - pointer.x) * Math.min(1.6, camera.aspect) * .8, o = held; pointer.copy(p)
+      if (o.spirit) o.spirit.drag(dx); else if (o.plume) o.plume.pull(o, featherAngle(o, x, y) - grip); else if (o.toy) o.toy.drag(o.ring ? (p.y > (now.copy(o.position).project(camera).y) ? -dx : dx) : dx); else if (o.cradle) sway.goal = clamp(sway.goal - dx * 3, -1.6, 1.6)
+    },
+    drop() { if (!held) return; const o = held; held = null; if (o.spirit) o.spirit.held = false; if (o.plume) o.plume.drop(); if (o.toy) o.toy.drop(); sway.goal = 0 },
     tap(x, y) {
-      ray.setFromCamera(touch(x, y), camera); const hit = ray.intersectObjects(spirits.filter(s => s.root.visible).map(s => s.body))[0]
-      if (hit) { hit.object.spirit.greet(); burst(hit.object.getWorldPosition(V()).add(V(0, .3, .3))); return true }
-      if (place > 2.6) { const p = ray.ray.at(place > 3.5 ? 13 : 6, V()); release(p.x, p.y, p.z); burst(p); return true }
-      return false
+      const l = lampAt(x, y), hit = l ? null : feel(x, y), o = hit && hit.object
+      if (l) { const age = u.uTime.value - l.born; burst(now.set(l.x + Math.sin(age * .5 + l.k * 9) * .4, l.y + age * l.up + .3, l.z), 26, 1.3); l.born = u.uTime.value - 40; return 'lantern' }
+      if (!o) { const night = place > 2.6, p = ray.ray.at(place > 3.5 ? 13 : 6, V()); if (night) release(p.x, p.y, p.z); burst(p, night ? 30 : 12); return night ? 'release' : 'air' }
+      if (o.spirit) { o.spirit.greet(); burst(o.getWorldPosition(V()).add(V(0, .3, .3))); return o.spirit.id }
+      if (o.plume) { o.plume.poke(o); burst(hit.point, 26, .8); return 'feather' }
+      if (o.moon) { swell.v += 9; for (let i = 0; i < 7; i++) release(mx + rnd(-7, 7), my + rnd(-3, 2), mz + rnd(-16, -8)); burst(hit.point, 50, 5); return 'moon disc' }
+      if (o.cradle) { sway.v += (hit.point.x > mx ? -1 : 1) * 5; moon.awake = 7; burst(hit.point, 18); return 'cradle' }
+      const y0 = o.toy; y0.poke(); burst(hit.point, y0.sparks, y0.dust)
+      if (y0.tap === 'home' && place > 2.2) release(o.position.x, o.position.y + 1.2, o.position.z)
+      return 'toy'
     },
     close() { this.run(false); renderer.domElement.remove(); renderer.dispose() }
   }
