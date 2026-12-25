@@ -42,7 +42,7 @@ async function start() {
   root.classList.add('sky3d')
   if (scrollY > 9) scrollBy({top: at.getBoundingClientRect().top - from, behavior: 'instant'})
   try {
-    const {open} = await import('./media/world/world.js?v=2')
+    const {open} = await import('./media/world/world.js?v=3')
     world = await open(host, {phone: innerWidth < 760, onSlow: plain})
     const {place, low} = read(); world.jump(low < 0 ? 4 : place); world.freeze(!playing)
     for (const s of stops) film(s)

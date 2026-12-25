@@ -71,15 +71,21 @@ if who:
     bpy.data.objects.remove(rig)
 else:
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    KIT = {k: 'Sun' for k in 'CloudA CloudB CloudFar Crescent Crystals HouseLilac HouseMint HousePeach Isle Islet Lantern Lily Grass Planet PuffA Ring Temple Tower Gate'.split()} | {'StarTree': 'Star'}
+    KIT = {k: 'Sun' for k in 'CloudA CloudB CloudFar Crescent Crystals HouseLilac HouseMint HousePeach Isle Islet Lantern Lily Grass Planet PuffA Ring Temple Tower Gate'.split()}
     mat = bpy.data.materials.new('Prop'); done = []
     for k, c in KIT.items():
         before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=str(A / c / 'Art/Props' / (k + '.fbx')))
         o = next(o for o in set(bpy.data.objects) - before if o.type == 'MESH'); select([o]); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
         o.name = o.data.name = k; o.data.calc_loop_triangles(); n = len(o.data.loop_triangles)
-        if n > 5000: thin(o, max(.3, 5000 / n))
+        if n > 5000 and k.startswith(('Cloud', 'Puff')): thin(o, max(.3, 5000 / n))  # buildings and isles break when thinned
+        if k == 'Tower':  # the telescope's bracket is near black: make it bronze like the tube
+            for c in o.data.color_attributes[0].data:
+                if max(c.color[:3]) < .16: c.color = (.42, .17, .05, 1)
         o.data.materials.clear(); o.data.materials.append(mat); done.append(o)
-    # A clearing without the tall trees, for the two spirits who stand on an islet.
+    sys.path.insert(0, str(Path(__file__).parent)); import tree
+    
+    for o in (tree.build(), tree.bush()): o.data.materials.append(mat)
+    # A clearing without its plants (leafier ones are planted by the page), for the two spirits who stand on an islet.
     b = bmesh.new(); b.from_mesh(bpy.data.objects['Islet'].data); left = set(b.verts); tall = []
     while left:
         part, todo = set(), [left.pop()]
@@ -88,7 +94,7 @@ else:
             for e in v.link_edges:
                 w = e.other_vert(v)
                 if w in left: left.discard(w); todo.append(w)
-        if max(v.co.z for v in part) > .95 and min(v.co.z for v in part) > -1: tall += part
+        if max(v.co.x for v in part) - min(v.co.x for v in part) < 2: tall += part
     bmesh.ops.delete(b, geom=tall, context='VERTS'); clear = bpy.data.meshes.new('Clearing'); b.to_mesh(clear); ca = clear.color_attributes; ca.active_color_index = ca.render_color_index = 0; clear.materials.append(mat); bpy.context.collection.objects.link(bpy.data.objects.new('Clearing', clear))
 for o in bpy.data.objects:
     if o.type == 'MESH': o.data.calc_loop_triangles(); print('OUT', o.name, len(o.data.loop_triangles))

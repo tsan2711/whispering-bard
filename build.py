@@ -6,7 +6,7 @@ from catalog import read
 
 root = Path(__file__).resolve().parent
 base = 'https://tsan2711.github.io/whispering-bard/'
-VER = 77
+VER = 78
 support = json.loads((root / '_site.json').read_text())['support']  # {"name": "Ko-fi", "url": "https://ko-fi.com/..."}; empty url hides every tip link
 if support['url'] and not re.fullmatch(r'https://(ko-fi\.com|(www\.)?buymeacoffee\.com|(www\.)?patreon\.com|(www\.)?paypal\.(com|me)|github\.com/sponsors)/[\w./@?=&-]+', support['url']): raise SystemExit('Unknown tip page in _site.json')
 products, order, games = read()

@@ -59,7 +59,8 @@ const EYES = {White: [1, 0], Iris: [2, .002], Eyeline: [3, .003], Lash: [4, .004
 const ARM = {sun: [.2541, 1.0372, .007], star: [.2286, .8824, .0106], moon: [.1787, .8357, .007]}
 
 const textures = new TextureLoader()
-const picture = name => { const t = textures.load(here + 'tex/' + name + '.webp'); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t }
+const pictures = [] // the page waits for these: a face without its picture is black
+const picture = name => { let t; pictures.push(new Promise((ok, no) => { t = textures.load(here + 'tex/' + name + '.webp', ok, null, no) })); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t }
 const models = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
 // Compressed positions come with a scale on the node; the shaders want metres.
@@ -191,20 +192,38 @@ export async function open(host, {phone, onSlow}) {
   let ratio = Math.min(devicePixelRatio || 1, phone ? 2 : 1.6); renderer.setPixelRatio(ratio)
   renderer.debug.checkShaderErrors = !!host.dataset.debug
   const scene = new Scene(), camera = new PerspectiveCamera(34, 1, .1, 900)
-  const files = await Promise.all(['world', 'sun', 'star', 'moon'].map(n => models.loadAsync(here + n + '.glb')))
+  const files = await Promise.all(['world', 'sun', 'star', 'moon'].map(n => models.loadAsync(here + n + '.glb?v=3')))
   const kit = {}; files[0].scene.traverse(o => { if (o.isMesh) kit[o.name || o.parent.name] = metres(o).geometry })
   await sleep(0)
 
   const sky = new Mesh(new SphereGeometry(1, 48, 32), new ShaderMaterial({uniforms: u, vertexShader: S.skyVertex, fragmentShader: S.skyFragment, side: BackSide, depthWrite: false})); sky.frustumCulled = false; sky.renderOrder = -9; scene.add(sky)
   scene.add(sea(phone ? .72 : 1)); await sleep(0)
 
-  const plain = prop(), put = (name, x, y, z, s = 1, turn = 0, mat = plain) => { const m = new Mesh(kit[name], mat); m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = turn; scene.add(m); m.updateMatrixWorld(); return m }
+  const plain = prop(), put = (name, x, y, z, s = 1, turn = 0, mat = plain) => { const m = new Mesh(kit[name].index && LAND.has(name) ? kit[name].clone() : kit[name], mat); m.kind = name; m.position.set(x, y, z); m.scale.setScalar(s); m.rotation.y = turn; scene.add(m); m.updateMatrixWorld(); return m }
   const toys = [], toy = (m, o) => { toys.push(new Toy(m, o)); return m }, own = o => { const mat = prop(o); return [mat, mat.uniforms.uGlow] }
   const lit = (name, x, y, z, s, turn, o, how) => { const [mat, light] = own(o); return toy(put(name, x, y, z, s, turn, mat), {light, ...how}) }
   const ROOF = {squash: .5, sway: .05, sparks: 18, tap: 'home'}, TREE = {sway: .26, squash: .22, sparks: 40}, ISLE = {spin: 'y', dip: 2.4, sparks: 16, dust: 2}, HALL = {squash: .28, sparks: 40, dust: 3}
-  const PINK = {tint: '#ffe4ff', boost: 1.5}, COSY = {boost: 1.12, lift: .12}
+  const PINK = {boost: 1.12, lift: .08}, COSY = {boost: 1.12, lift: .12}
   const floats = [], drift = (m, by = .25, pace = .4) => { floats.push({m, y: m.position.y, by, pace, at: rnd(0, 9)}); return m }
-  const ray = new Raycaster(), ground = (island, x, z) => { ray.set(V(x, island.position.y + 30, z), V(0, -1, 0)); const hits = ray.intersectObject(island); const top = island.position.y + .5 * island.scale.x + .15, hit = hits.find(h => h.point.y < top); return hit ? hit.point.y : null }
+  // An isle is one piece of land plus loose bushes and cypresses. Things stand on the land, never on a bush.
+  const LAND = new Set(['Isle', 'Islet', 'Clearing']), pieces = {}
+  for (const name of LAND) {
+    const g = kit[name], at = g.attributes.position, index = g.index.array, seen = new Map(), up = [], root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }, same = new Uint32Array(at.count)
+    for (let i = 0; i < at.count; i++) { const key = [at.getX(i), at.getY(i), at.getZ(i)].map(v => Math.round(v * 800)).join(); if (!seen.has(key)) { seen.set(key, up.length); up.push(up.length) } same[i] = seen.get(key) }
+    for (let i = 0; i < index.length; i += 3) { const a = root(same[index[i]]); up[root(same[index[i + 1]])] = a; up[root(same[index[i + 2]])] = root(a) }
+    const parts = new Map(); for (let i = 0; i < index.length; i += 3) { const r = root(same[index[i]]); if (!parts.has(r)) parts.set(r, []); parts.get(r).push(index[i], index[i + 1], index[i + 2]) }
+    pieces[name] = [...parts.values()].map(list => { const lo = V(1e9, 1e9, 1e9), hi = V(-1e9, -1e9, -1e9), p = V(); for (const i of list) { p.fromBufferAttribute(at, i); lo.min(p); hi.max(p) } return {list, lo, hi, x: (lo.x + hi.x) / 2, z: (lo.z + hi.z) / 2, r: Math.max(hi.x - lo.x, hi.z - lo.z) / 2} })
+    const size = Math.max(...pieces[name].map(p => p.r)); for (const p of pieces[name]) p.land = p.r > size * .2
+  }
+  const soils = {}, soil = name => soils[name] ??= (() => { const g = new BufferGeometry(); g.setAttribute('position', kit[name].attributes.position); g.setIndex(pieces[name].filter(p => p.land).flatMap(p => p.list)); return new Mesh(g, new ShaderMaterial({side: DoubleSide})) })()
+  const ray = new Raycaster(), ground = (island, x, z) => { const m = soil(island.kind); m.matrixWorld.copy(island.matrixWorld); ray.set(V(x, island.position.y + 30, z), V(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y ?? null }
+  // The lowest ground under a round foot, so no corner hangs in the air; plants inside the foot are cut away.
+  const stand = (island, x, z, r, clear = r) => {
+    let y = ground(island, x, z); if (y === null) return null
+    for (let i = 0; i < 8; i++) y = Math.min(y, ground(island, x + Math.cos(i * .785) * r, z + Math.sin(i * .785) * r) ?? y)
+    const p = island.worldToLocal(V(x, y, z)), k = clear / island.scale.x, keep = (island.keep || pieces[island.kind]).filter(q => q.land || Math.hypot(q.x - p.x, q.z - p.z) > k + q.r)
+    if (keep.length !== (island.keep || pieces[island.kind]).length) island.geometry.setIndex(keep.flatMap(q => q.list)); island.keep = keep; return y
+  }
   const lawn = (island, at, r, count, clear) => {
     const m = new InstancedMesh(kit.Grass, prop({grass: 1, lift: .3, tint: '#f4ffc8', boost: 1.9}), count), d = new Object3D(); let n = 0
     for (let i = 0; i < count * 2 && n < count; i++) { const a = rnd(0, 6.28), k = Math.sqrt(rnd()) * r, x = at.x + Math.cos(a) * k, z = at.z + Math.sin(a) * k; if (k < clear) continue; const y = ground(island, x, z); if (y === null || Math.abs(y - at.y) > .35) continue; d.position.set(x, y - .01, z); d.rotation.y = a * 3; d.scale.setScalar(rnd(.7, 1.5)); d.updateMatrix(); m.setMatrixAt(n++, d.matrix) }
@@ -216,9 +235,11 @@ export async function open(host, {phone, onSlow}) {
   const isle = put('Clearing', 0, -.05, -.4, 1.25, 2.9); sun.base.set(0, ground(isle, 0, 0) ?? 0, 0)
   lawn(isle, sun.base, 3.6, phone ? 240 : 420, .22)
   const treeAt = (x, z) => ground(isle, x, z) ?? sun.base.y
-  lit('StarTree', 1.75, treeAt(1.75, -1.7), -1.7, 1.15, .6, PINK, TREE); lit('StarTree', -2.5, treeAt(-2.5, -1.9), -1.9, .8, 2, PINK, TREE); for (const [x, z, s] of [[.75, .55, 1.1], [1.05, .1, .9], [-.8, .7, 1], [1.5, -.5, 1.2], [-1.2, .2, .8]]) lit('Lily', x, treeAt(x, z), z, s, x * 9, {}, {sway: .55, squash: .5, sparks: 12, dust: .5})
-  const village = put('Isle', 24, -1.5, -40, .95, .5); for (const [n, x, z, t] of [['HousePeach', 19, -34, .4], ['HouseMint', 26, -36, -.3], ['HouseLilac', 31, -41, -.5]]) lit(n, x, (ground(village, x, z) ?? -1.5) - .1, z, .8, t, {}, {...ROOF, dust: 3})
-  drift(lit('Islet', -15, 3.4, -24, .9, 1, {}, ISLE)); lit('Temple', -30, -1, -62, 1.05, .3, {}, HALL); put('Isle', -30, -1.4, -62, .9, 2)
+  lit('StarTree', 1.75, stand(isle, 1.75, -1.7, .22, .75), -1.7, 1.15, .6, PINK, TREE); lit('StarTree', -2.5, stand(isle, -2.5, -1.9, .18, .6) ?? sun.base.y, -1.9, .8, 2, PINK, TREE); for (const [x, z, s] of [[.75, .55, 1.1], [1.05, .1, .9], [-.8, .7, 1], [1.5, -.5, 1.2], [-1.2, .2, .8]]) lit('Lily', x, treeAt(x, z), z, s, x * 9, {}, {sway: .55, squash: .5, sparks: 12, dust: .5})
+  const BUSH = {squash: .45, sway: .12, sparks: 14, dust: .7}, bushes = (island, list) => { for (const [x, z, s, t] of list) { const y = stand(island, x, z, .3 * s, 0); if (y !== null) lit('Bush', x, y - .03 * s, z, s, t, {}, BUSH) } }
+  bushes(isle, [[2.55, -1.15, .95, 0], [2.95, -.55, .6, 2], [-3.0, -1.2, .7, 1], [-1.5, -2.6, .8, 4], [.6, -2.9, .6, 3]])
+  const village = put('Isle', 24, -1.5, -40, .95, .5); for (const [n, x, z, t] of [['HousePeach', 19, -34, .4], ['HouseMint', 26, -36, -.3], ['HouseLilac', 31, -41, -.5]]) lit(n, x, stand(village, x, z, 2.1) ?? -1.5, z, .8, t, {}, {...ROOF, dust: 3})
+  drift(lit('Islet', -27, 9.5, -40, 1.1, 1, {}, ISLE)); const holy = put('Isle', -30, 2.9, -62, .9, 2); lit('Temple', -30, stand(holy, -30, -62, 6.8) ?? -1, -62, 1.05, .3, {}, HALL)
   drift(lit('Islet', 9, 5.6, -30, .55, 4, {}, ISLE), .35)
 
   // Starlight: the great wheel, the observatory and passing planets.
@@ -227,19 +248,21 @@ export async function open(host, {phone, onSlow}) {
   const wheel = new Mesh(new PlaneGeometry(5.6, 5.6), flat(S.wheelFragment)); wheel.position.set(sx, sy + 1.05, sz - 1.7); wheel.renderOrder = -3; scene.add(wheel); toy(wheel, {spin: 'z', sparks: 40, dust: 1.6}); wheel.ring = true
   const wing = wings(); star.root.add(wing)
   const planet = (x, y, z, r, tint) => { const m = drift(lit('Planet', sx + x, sy + y, sz + z, r, 0, {tint, lift: .1, glow: .12}, null), .3, .25); m.rotation.z = .4; toys.pop(); return toy(m, {spin: 'y', squash: .35, dip: 1.5, light: m.material.uniforms.uGlow, sparks: 30, dust: 2}) }
-  const pink = planet(-7.4, 5.2, -15, 1.75, '#ffb0c8'), hoop = new Mesh(kit.Ring, prop({tint: '#fff', lift: .5, glow: .2})); hoop.scale.setScalar(1.05); pink.add(hoop); hoop.rotation.x = .35
+  const pink = planet(-8.8, 7.6, -17, 1.3, '#ffb0c8'), hoop = new Mesh(kit.Ring, prop({tint: '#fff', lift: .5, glow: .2})); hoop.scale.setScalar(1.05); pink.add(hoop); hoop.rotation.x = .35
   planet(8.4, 3.6, -13, .62, '#ffd59a'); planet(3.9, 6.4, -20, .9, '#9ad8ff')
-  const tower = put('Isle', sx - 15, sy - 1, sz - 34, .62, 1.1); lit('Tower', sx - 15, (ground(tower, sx - 15, sz - 34) ?? sy) - .2, sz - 34, .85, .5, {}, HALL)
-  put('Isle', sx + 17, sy + 1.5, sz - 40, .60, 4); lit('Gate', sx + 17, sy + 1.5, sz - 40, .72, -.35, {}, HALL)
+  const tower = put('Isle', sx - 15, sy + 2.6, sz - 34, .62, 1.1); lit('Tower', sx - 15, stand(tower, sx - 15, sz - 34, 3.4) ?? sy, sz - 34, .85, .5, {}, HALL)
+  const pass = put('Isle', sx + 17, sy + 3, sz - 40, .60, 4); lit('Gate', sx + 17, stand(pass, sx + 17, sz - 40, 4.6) ?? sy + 1.5, sz - 40, .72, -.35, {}, HALL)
   for (const [x, z, s] of [[-1.5, -.9, .8], [1.7, -1, .65], [1.95, .2, .4]]) { const y = ground(rock, sx + x, sz + z); if (y !== null) lit('Crystals', sx + x, y - .75 * s, sz + z, s, x * 3, {glow: .35}, {squash: .6, sparks: 24}) }
+
+  bushes(rock, [[sx + 2.1, sz - .5, .8, 1], [sx - 2.0, sz - .2, .65, 3], [sx + .9, sz - 1.9, .7, 5]])
 
   // Moonlight: a cradle in front of the moon, sleepy houses below.
   const [mx, my, mz] = HOME[2].toArray(); moon.base.set(mx, my, mz); moon.float = .06; moon.spin = .12
   const disc = new Mesh(new PlaneGeometry(1, 1), flat(S.moonFragment)); disc.scale.setScalar(33); disc.position.set(mx + .8, my + 2.6, mz - 26); disc.renderOrder = -6; scene.add(disc); disc.moon = true; const swell = new Spring(60, 5), sway = new Spring(22, 1.6)
   const cradle = new Mesh(kit.Crescent, prop({tint: '#cfc0f6', lift: .15, glow: .10})); cradle.scale.setScalar(.92); cradle.rotation.z = Math.PI / 2; const nest = new Group(); nest.add(cradle); cradle.position.set(0, .60, -.22); nest.position.set(mx, my - .30, mz - .05); scene.add(nest); cradle.cradle = true
-  const town = (x, y, z, s, turn, homes) => { const i = put('Isle', mx + x, my + y, mz + z, s, turn); for (const [n, a, b, k, t] of homes) { const px = mx + x + a, pz = mz + z + b, h = ground(i, px, pz); if (h !== null) n === 'StarTree' ? lit(n, px, h - .1, pz, k, t, PINK, {...TREE, dust: 1.6}) : lit(n, px, h - .1, pz, k, t, COSY, {...ROOF, dust: 1.6}) } return i }
-  town(-13.5, -3.6, -13, .42, .4, [['HouseLilac', -2.4, 1, .75, .5], ['HousePeach', 1.6, .4, .62, -.2], ['StarTree', 3.9, 1.6, 1.3, 0]])
-  town(13, -3.4, -10, .40, 2.2, [['HouseMint', -1.6, .6, .7, -.5], ['HouseLilac', 2.2, 0, .6, -.2], ['StarTree', -4, 1.4, 1.2, 1]])
+  const town = (x, y, z, s, turn, homes) => { const i = put('Isle', mx + x, my + y, mz + z, s, turn); for (const [n, a, b, k, t] of homes) { const px = mx + x + a, pz = mz + z + b, h = stand(i, px, pz, n === 'StarTree' ? .25 * k : 2.6 * k, n === 'StarTree' ? .8 * k : 2.8 * k); if (h !== null) n === 'StarTree' ? lit(n, px, h, pz, k, t, PINK, {...TREE, dust: 1.6}) : lit(n, px, h, pz, k, t, COSY, {...ROOF, dust: 1.6}) } return i }
+  town(-13.5, -3.6, -13, .42, .4, [['HouseLilac', -3.3, .6, .72, .5], ['HousePeach', 1.3, .2, .6, -.2], ['StarTree', 4.3, .9, 1.2, 0]])
+  town(13, -3.4, -10, .40, 2.2, [['HouseMint', -1.4, .6, .66, -.5], ['HouseLilac', 3, -.2, .58, -.2], ['StarTree', -4.7, 1, 1.15, 1]])
   drift(lit('Islet', mx - 8.5, my + 5.5, mz - 19, .5, 1, {}, ISLE), .3); drift(lit('Islet', mx + 11, my + 6.8, mz - 21, .42, 3, {}, ISLE), .3)
 
   // Real cloud lumps beside the path, so the climb passes through something.
@@ -276,6 +299,7 @@ export async function open(host, {phone, onSlow}) {
     const [a, b, f] = near[k], back = tall ? [.92, 1.42, 1.62, 1.45, 1.0][k] : Math.max(1, 1.45 / camera.aspect)
     t.copy(b); e.copy(a).sub(b).multiplyScalar(back).add(b); if (tall && !k) { t.x -= .5; e.x -= .9 } return tall ? f + 6 : f
   }
+  await Promise.all(pictures)
   const still = {frozen: false}
   let place = 0, aim = 0, running = false, last = 0, raf = 0, slow = 0, frames = 0, spent = 0
   let before = 0, kept = false; const full = ratio
@@ -299,7 +323,7 @@ export async function open(host, {phone, onSlow}) {
     const i = clamp(Math.floor(place), 0, 3), k = place - i, m = smoothstep(k, .12, .88), f = lerp(shot(i, eye, target), shot(i + 1, A, B), m)
     const lift = i > 0 && i < 3 ? Math.sin(m * Math.PI) : 0; eye.lerp(A, m); target.lerp(B, m); eye.y += lift * 2.4; eye.z += lift * 5; target.y += lift * 1.6
     eye.x += soft.x * .28 + Math.sin(t * .31) * .05; eye.y += soft.y * .14 + Math.sin(t * .43) * .035
-    camera.position.copy(eye); camera.lookAt(target); camera.fov = f + lift * 9
+    if (still.view) { eye.copy(still.view[0]); target.copy(still.view[1]) } camera.position.copy(eye); camera.lookAt(target); camera.fov = f + lift * 9
     const words = place < .5 ? lerp(0, 1, smoothstep(place, 0, 1)) : place > 3 ? 1 - smoothstep(place, 3, 3.8) : 1
     // Leave room for the words: beside on wide screens, below on tall ones.
     if (tall) camera.setViewOffset(width, height, 0, height * (place > 3 ? lerp(-.07, .17, words) : lerp(.21, .17, words)), width, height); else camera.setViewOffset(width, height, -width * lerp(.10, .19, words) * (1 - smoothstep(place, 3, 4)), -height * .11 * smoothstep(place, 3, 4), width, height)
@@ -360,6 +384,7 @@ export async function open(host, {phone, onSlow}) {
     freeze(on) { still.frozen = on },
     run(on) { if (on === running) return; running = on; last = performance.now(); frames = spent = 0; if (on) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf) },
     point(x, y) { const p = touch(x, y); moved = {x, y, dx: (moved ? moved.dx : 0) + p.x - pointer.x}; pointer.copy(p) },
+    look(a, b) { still.view = a && [V(...a), V(...b)] }, get toys() { return toys.map(o => [o.mesh.kind, ...o.mesh.position.toArray().map(v => +v.toFixed(2)), +o.mesh.scale.x.toFixed(2)]) },
     pick(x, y) { const h = feel(x, y), o = h && h.object; return !o ? '' : o.spirit ? o.spirit.id : o.plume ? 'feather' : o.moon ? 'moon disc' : o.cradle ? 'cradle' : o.geometry === wheel.geometry ? 'wheel' : Object.keys(kit).find(k => kit[k] === o.geometry) },
     // Take hold of what is there. True when a sideways drag will do something.
     grab(x, y) {
