@@ -17,12 +17,15 @@ def emit(path, text):
     path.parent.mkdir(exist_ok=True)
     path.write_text(text)
 
+def cost(p):
+    return p['price']+(' JPY' if p['price'].startswith('¥') else ' USD')
+
 def offer(p, prefix, detail=False):
     live = {'coming-soon': False, 'live': True}[p['status']]
     if live:
         more = '' if detail else f'<a href="{prefix}">Product details</a>'
-        return f'<a class="cta" href="{p["store"]}">Unity Asset Store ↗</a> <b>{p["price"]} USD</b>{more}'
-    label = f'<b><strong>{p["price"]} USD</strong> Coming soon</b>'
+        return f'<a class="cta" href="{p["store"]}">{"BOOTH" if "booth.pm" in p["store"] else "Unity Asset Store"} ↗</a> <b>{cost(p)}</b>{more}'
+    label = f'<b><strong>{cost(p)}</strong> Coming soon</b>'
     if detail:
         target = '#try' if p.get('themes') and p.get('trailer') else '#features'
         text = 'Try the themes' if target == '#try' else 'See features'
@@ -144,7 +147,7 @@ def write(path, title, p, body):
     if not path and games:
         schema['hasPart']=[{'@type':'VideoGame','name':g['name'],'description':g['description'],'image':base+g['cover'],**({'url':g['url']} if g['status']=='live' else {})} for g in games]
     if path and p['status']=='live':
-        schema['offers']={'@type':'Offer','priceCurrency':'USD','price':p['price'][1:],'url':p['store']}
+        schema['offers']={'@type':'Offer','priceCurrency':'JPY' if p['price'].startswith('¥') else 'USD','price':p['price'][1:],'url':p['store']}
     structured=json.dumps(schema).replace('<',r'\u003c')
     motion = '' if (p.get('themes') if path else any(item.get("themes") for item in products.values())) else '<button class="motion solo" aria-label="Pause animation">Ⅱ</button>'
     emit(folder / 'index.html',f'''<!doctype html>
@@ -174,10 +177,10 @@ def write(path, title, p, body):
 <nav class="tabs" aria-label="Browse">{links}</nav><nav class="tools"><button class="music" hidden aria-label="Play notes when changing themes" aria-pressed="false" title="Theme sounds"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8v4m5-9v14M12 6v8m5-12v16m5-11v6"/></svg><span>Sound off</span></button><a href="#contact">Support</a>{motion}</nav></header>
 <main id="content">{body}
 <section id="contact"><h2>Contact and support</h2><div class="guides">{guides}</div>
-<p>For help with an asset, use the support address listed on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console.</p>
+<p>For help with an asset, use the support address listed on the Whispering Bard publisher profile in the Unity Asset Store. Please include your Unity version, the render pipeline and the first error in the Console. For Star Wing, send a message through its BOOTH page.</p>
 </section></main>
-<footer>UI Look icons, avatars and background scenery were generated with AI. AI coding assistants helped create the Unity assets, demos and documentation. The paper landscape illustrations on this site were also generated with AI.<br>
-Unity is a trademark of Unity Technologies. Whispering Bard and its products are not affiliated with Unity Technologies.</footer>
+<footer>UI Look icons, avatars and background scenery were generated with AI. AI coding assistants helped create the Unity assets, demos and documentation. Star Wing was also made with the help of AI. The paper landscape illustrations on this site were also generated with AI.<br>
+Unity is a trademark of Unity Technologies. Whispering Bard and its products are not affiliated with Unity Technologies or VRChat Inc.</footer>
 </body></html>
 ''')
 

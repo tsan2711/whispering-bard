@@ -1,0 +1,52 @@
+{
+  "name": "Star Wing",
+  "category": "VRChat avatar gimmick",
+  "price": "¥800",
+  "status": "coming-soon",
+  "store": "https://whisperingbard.booth.pm/items/9515212",
+  "description": "Touch six stars around your VRChat avatar. They join into a constellation, and wings grow from your back.",
+  "detail": "Touch six stars around you with your fingers. They join into a constellation, and wings grow from your back.",
+  "fit": "VRChat Avatars SDK 3.7.6+ · Unity 2022.3.22f1 · PC only",
+  "limits": "For humanoid avatars on PC. Quest, Android and iOS are not supported.",
+  "preview": "media/star-wing/00.webp",
+  "thumbnail": "media/star-wing/thumbnail.webp",
+  "share": "media/star-wing/share.jpg",
+  "poster": "media/star-wing/00.webp",
+  "trailer": "media/star-wing/trailer.mp4",
+  "gallery": {
+    "scene": "Star Wing",
+    "folder": "media/star-wing",
+    "picks": [0, 3, 5],
+    "names": ["Galaxy", "Holy", "Abyss", "Sakura", "Ocean", "Crimson", "Aurora", "Sunset"]
+  },
+  "features": [
+    ["Touch the stars", "Turn it on from the Expression Menu and six stars appear around you. Reach out and touch them with your fingers.", "media/star-wing/touch.webp", "Six stars floating around an avatar"],
+    ["Draw a constellation", "Each star adds its lines. Touch all six and the wings open, followed by a halo.", "media/star-wing/lines.webp", "Constellation lines forming the outline of wings"],
+    ["Open the wings at once", "On desktop, choose Open Now in the menu. The wings grow without touching a star."],
+    ["Keep your own setup", "The installer works on copies. Your FX controller, menu and parameter files stay unchanged, and one menu command removes Star Wing."]
+  ],
+  "compatibility": [
+    ["Requires", "Unity 2022.3.22f1 and VRChat Avatars SDK 3.7.6 or newer."],
+    ["Avatar", "Humanoid, with 1 free Expression Menu slot and 15 free bits of synced parameters."],
+    ["Tested in", "Unity with SDK 3.7.6, 3.8.2 and 3.10.7 on the SDK sample robot avatar."],
+    ["Not tested", "Uploaded to VRChat, or on other avatars."],
+    ["Performance", "The sample robot went from Medium to Poor. Your result depends on your avatar."]
+  ],
+  "guide": [
+    "Import <strong>StarWing.unitypackage</strong> into your avatar project.",
+    "Select your avatar, then choose <strong>Tools → Star Wing → Add to selected avatar</strong>.",
+    "Upload your avatar as usual. To remove the wings, choose <strong>Tools → Star Wing → Remove from selected avatar</strong>."
+  ],
+  "faq": [
+    ["Are the character and outfit included?", "No. The character, outfit, background and hair color change in the images are not part of the package."],
+    ["Can I use it in videos and streams?", "Yes. You can use and modify it on your own avatars. Redistribution and resale are not allowed, modified or not."],
+    ["Does it work on Quest?", "No. Star Wing is for PC avatars only."]
+  ],
+  "order": 3,
+  "layout": "wide",
+  "accent": "#5b4a9e",
+  "cta": "Explore Star Wing",
+  "version": "1.0",
+  "galleryTitle": "One pair of wings, eight colors",
+  "galleryCTA": "See all colors"
+}

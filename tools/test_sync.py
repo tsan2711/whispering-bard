@@ -70,14 +70,24 @@ with draft_site("sample") as (tree,route):
     run('set','sample','--status','archived','--confirm')
     run('build')
     assert 'noindex' in page.read_text() and '/sample/' not in (site/'sitemap.xml').read_text()
+    shown=(site/'index.html').read_text().count('<article class="product ')
+    yen=dict(p,name='Yen',status='live',price='¥800',store='https://whisperingbard.booth.pm/items/123')
+    yen_file=site/'_products/yen.json'
+    yen_file.write_text(json.dumps(yen))
+    run('build')
+    text=(site/'yen/index.html').read_text()
+    assert 'BOOTH ↗' in text and '¥800 JPY' in text and '"priceCurrency": "JPY", "price": "800"' in text
+    yen_file.write_text(json.dumps(dict(yen,price='$8.00')))
+    run('build',fail=True)
+    yen_file.unlink()
     for i in range(28):
         p.update(name=f'Sample {i}',status='coming-soon',layout='wide' if i%4==0 else 'paired')
         (site/f'_products/test-{i}.json').write_text(json.dumps(p))
         if i in (2,7,27):
             run('build')
             run('check')
-            assert (site/'index.html').read_text().count('<article class="product ')==i+3
-    print('PASS draft, dry-run, duplicate, thumbnail, override, live guard, SEO, repeat, archive, 5/10/30')
+            assert (site/'index.html').read_text().count('<article class="product ')==i+1+shown
+    print('PASS draft, dry-run, duplicate, thumbnail, override, live guard, BOOTH yen, SEO, repeat, archive, 5/10/30')
 
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as folder: exercise(folder)

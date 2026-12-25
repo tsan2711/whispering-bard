@@ -28,9 +28,10 @@ def validate(key,p,game,planned=()):
     for field in ('cover','preview','share','poster','thumbnail','icon','trailer'):
         if field in p: media(p[field],field=='trailer')
     if 'price' in p:
-        require(re.fullmatch(r'\$(0|[1-9]\d*)\.\d\d',p['price']),'Expected $0.00 format')
+        require(re.fullmatch(r'\$(0|[1-9]\d*)\.\d\d|¥[1-9]\d*',p['price']),'Expected $0.00 or ¥800 format')
     if 'store' in p:
-        require(re.fullmatch(r'https://assetstore\.unity\.com/packages/package/[1-9]\d*',p['store']),'Invalid Unity URL')
+        require(re.fullmatch(r'https://assetstore\.unity\.com/packages/package/[1-9]\d*|https://whisperingbard\.booth\.pm/items/[1-9]\d*',p['store']),'Invalid Unity or Booth URL')
+        require('price' not in p or ('booth.pm' in p['store'])==p['price'].startswith('¥'),'Booth prices are in yen, Unity prices in dollars')
     if 'url' in p:
         require(re.fullmatch(r'https://[a-z0-9-]+\.itch\.io/[a-z0-9-]+',p['url']),'Invalid itch URL')
     if p['status'] in ('draft','archived'): return
